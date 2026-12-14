@@ -11,7 +11,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "mne-platform",
+      "database_name": "interactivem-e",
       "database_id": "07b97f1f-6b83-478e-9bee-03b341a8dd21",
       "migrations_dir": "migrations"
     }
