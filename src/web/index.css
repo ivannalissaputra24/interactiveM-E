@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #151a33;
+  --color-muted: #5b6285;
+  --color-line: #dde0ee;
+  --color-paper: #f6f7fb;
+  --color-batik: #27379b;
+  --color-batik-dark: #1b2670;
+  --color-batik-soft: #e8ebfa;
+  --color-kunyit: #f4b73f;
+  --color-kunyit-soft: #fff3d6;
+  --color-daun: #178a67;
+  --color-daun-soft: #ddf3eb;
+  --color-sirih: #d9482b;
+  --color-sirih-soft: #fce5df;
+}
+
+html { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-paper); -webkit-tap-highlight-color: transparent; }
+body { margin: 0; min-height: 100dvh; }
+:focus-visible { outline: 3px solid var(--color-kunyit); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* Kawung motif: four overlapping ellipses, used only on the join and presentation screens. */
+.kawung {
+  background-color: var(--color-batik);
+  background-image:
+    radial-gradient(ellipse 14px 24px at 50% 0%, rgba(255,255,255,.07) 98%, transparent 100%),
+    radial-gradient(ellipse 14px 24px at 50% 100%, rgba(255,255,255,.07) 98%, transparent 100%),
+    radial-gradient(ellipse 24px 14px at 0% 50%, rgba(255,255,255,.07) 98%, transparent 100%),
+    radial-gradient(ellipse 24px 14px at 100% 50%, rgba(255,255,255,.07) 98%, transparent 100%);
+  background-size: 56px 56px;
+}
+
+@media print {
+  body { background: #fff; }
+  article, section { break-inside: avoid; }
+}

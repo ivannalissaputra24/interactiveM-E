@@ -1,0 +1,1 @@
+ALTER TABLE code_book ADD COLUMN keywords TEXT NOT NULL DEFAULT '';
