@@ -95,3 +95,13 @@ Hal yang belum terverifikasi di lingkungan nyata: waktu CPU hash kata sandi terh
 - Semua pengujian dilakukan di `wrangler dev` lokal. Belum ada yang diuji di Cloudflare sungguhan.
 
 **Belum ada:** unggah gambar (gambar harus berupa tautan yang sudah ada, supaya tidak memakai penyimpanan berbayar); laporan yang dibuat otomatis oleh AI; seret dan lepas (pengurutan memakai tombol naik dan turun); analisis signifikansi statistik; deployment.
+
+
+## Ruang fasilitasi (penambahan antarmuka)
+
+Menu **Ruang fasilitasi** menambahkan dua kelompok alat yang sengaja dipisahkan:
+
+- **Games & icebreaker:** kartu pemantik cerita, pengacak giliran peserta/kelompok, timer tantangan, dan panduan permainan fakta atau mitos. Bagian ini untuk mencairkan suasana dan meningkatkan energi, bukan untuk menghasilkan skor M&E formal.
+- **Alat diskusi M&E:** cek suasana kelompok, kartu pertanyaan refleksi, pengurutan prioritas, serta lembar rencana tindak lanjut dengan isu, tindakan, penanggung jawab, tenggat, dan bukti/indikator. Draf dan catatan disimpan di browser perangkat fasilitator; ekspor CSV tersedia untuk arsip dan analisis lanjutan.
+
+Untuk interaksi langsung dengan peserta melalui ponsel, gunakan sesi aktivitas yang sudah tersedia: tipe awan kata, skala Likert/penilaian, pengurutan, tanya jawab, pin pada gambar, dan lokasi peta. Untuk games kuis langsung, gunakan pilihan ganda, benar/salah, pilihan gambar, atau mencocokkan, lalu aktifkan gamifikasi bila diperlukan. Dengan demikian, penambahan ini tidak mengubah skema database, protokol sesi, maupun alur jawaban yang sudah ada.

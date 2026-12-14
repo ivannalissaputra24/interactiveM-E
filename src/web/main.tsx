@@ -14,6 +14,7 @@ import Report from "./pages/Report";
 import Results from "./pages/Results";
 import Users from "./pages/Users";
 import Help from "./pages/Help";
+import Facilitation from "./pages/Facilitation";
 import Host from "./pages/Host";
 import Play, { EnterCode } from "./pages/Play";
 
@@ -35,6 +36,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="kunci-api" element={<ApiKeys />} />
             <Route path="pengguna" element={<Users />} />
             <Route path="panduan" element={<Help />} />
+            <Route path="ruang-fasilitasi" element={<Facilitation />} />
           </Route>
           <Route path="/app/aktivitas/:id/laporan" element={<RequireAuth><Report /></RequireAuth>} />
           <Route path="/app/sesi/:id" element={<RequireAuth><Host /></RequireAuth>} />
