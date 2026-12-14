@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { api } from "../lib/api";
@@ -9,6 +10,28 @@ import { ResultView } from "../questions/ResultView";
 import { QnaList } from "../questions/QnaList";
 import { TeamBoard } from "./Play";
 import type { HostCmd, RoomState } from "../../shared/messages";
+
+function RaceBoard({ rows }: { rows: { rank: number; name: string; points: number }[] }) {
+  const top = Math.max(1, ...rows.map((r) => r.points));
+  const racers = rows.slice(0, 8);
+  return <section className="race-track" aria-label="Balapan peringkat peserta">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-batik">Live challenge</p><h2 className="text-lg font-extrabold">Balapan menuju garis finis</h2></div><span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-muted">🏁 Top {racers.length}</span></div>
+    <div className="relative">
+      <div className="finish-line" aria-hidden="true" />
+      {racers.map((r, i) => {
+        const progress = Math.max(4, Math.min(86, (r.points / top) * 86));
+        return <div key={`${r.rank}-${r.name}`} className="race-lane">
+          <div className="race-progress" style={{ width: `${progress}%` }} />
+          <motion.div className="race-runner" initial={false} animate={{ left: `${progress}%` }} transition={{ type: "spring", stiffness: 65, damping: 16 }}>
+            <span className="race-car" aria-hidden="true">{["🏎️","🚙","🚕","🚗","🏁"][i % 5]}</span>
+            <span className="race-name">{r.name}</span>
+          </motion.div>
+        </div>;
+      })}
+    </div>
+    <p className="mt-2 text-[11px] text-muted">Posisi kendaraan mengikuti poin kumulatif. Peringkat resmi tetap ditentukan oleh skor pada leaderboard.</p>
+  </section>;
+}
 
 function Countdown({ s, offset }: { s: RoomState; offset: number }) {
   const now = useNow(200);
@@ -114,10 +137,11 @@ export default function Host() {
               </div>
               {q.type === "qna" ? <QnaList items={s.qna ?? []} big /> : s.summary && <ResultView q={q} s={s.summary} showKey={s.qState === "closed"} big />}
             </div>
-            {gam.enabled && gam.leaderboard && s.qState === "closed" && s.leaderboard && s.leaderboard.length > 0 && (
+            {gam.enabled && gam.leaderboard && s.leaderboard && s.leaderboard.length > 0 && (
               <div className="rounded-2xl border border-line bg-white p-5"><h2 className="mb-2 font-bold">Papan peringkat</h2><ol className="grid gap-1.5 sm:grid-cols-2">{s.leaderboard.map((r) => <li key={r.rank} className="flex items-center gap-3 rounded-xl bg-paper px-3.5 py-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-kunyit font-extrabold">{r.rank}</span><span className="flex-1 truncate font-semibold">{r.name}</span><span className="tabular-nums font-bold text-batik">{r.points}</span></li>)}</ol></div>
             )}
-            {gam.enabled && gam.leaderboard && s.qState === "closed" && s.teamBoard && s.teamBoard.length > 0 && <div className="rounded-2xl border border-line bg-white p-5"><TeamBoard rows={s.teamBoard} /></div>}
+            {gam.enabled && gam.leaderboard && s.leaderboard && s.leaderboard.length > 0 && <RaceBoard rows={s.leaderboard} />}
+            {gam.enabled && gam.leaderboard && s.teamBoard && s.teamBoard.length > 0 && <div className="rounded-2xl border border-line bg-white p-5"><TeamBoard rows={s.teamBoard} /></div>}
             {q.explanation && s.qState === "closed" && <p className="rounded-2xl bg-daun-soft p-4 text-daun"><strong>Penjelasan:</strong> {q.explanation}</p>}
             <div className="sticky bottom-3 mt-auto flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-lg backdrop-blur">
               <Button variant="secondary" disabled={s.qIndex <= 0} onClick={() => send({ t: "host.goto", index: s.qIndex - 1 })}>Sebelumnya</Button>

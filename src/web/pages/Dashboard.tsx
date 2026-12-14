@@ -22,12 +22,12 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-extrabold">Halo, {user?.name.split(" ")[0]}</h1><p className="text-sm text-muted">Ringkasan seluruh aktivitas {user?.role === "admin" ? "di platform" : "Anda"}.</p></div>
+        <div><h1 className="text-2xl font-extrabold md:text-3xl">Halo, {user?.name.split(" ")[0]} <span aria-hidden="true">✦</span></h1><p className="text-sm text-muted">Ringkasan seluruh aktivitas {user?.role === "admin" ? "di platform" : "Anda"}.</p></div>
         <Button size="lg" onClick={() => nav("/app/aktivitas?baru=1")}>Buat aktivitas baru</Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label}><p className="text-sm font-semibold text-muted">{s.label}</p><p className="mt-1 text-4xl font-extrabold text-batik">{s.value}</p><p className="mt-1 text-xs text-muted">{s.sub}</p></Card>
+          <Card key={s.label} className="relative overflow-hidden !border-0 !shadow-[0_8px_24px_rgba(36,52,100,.06)]"><div className="absolute right-0 top-0 h-20 w-20 rounded-bl-[42px] bg-batik/5" /><p className="relative text-sm font-bold text-muted">{s.label}</p><p className="relative mt-2 text-4xl font-extrabold tracking-tight text-batik">{s.value}</p><p className="relative mt-1 text-xs font-medium text-muted">{s.sub}</p><div className="mt-4 h-1 w-10 rounded-full bg-gradient-to-r from-batik to-[#8c9af2]" /></Card>
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">

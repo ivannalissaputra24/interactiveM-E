@@ -38,3 +38,72 @@ body { margin: 0; min-height: 100dvh; }
   body { background: #fff; }
   article, section { break-inside: avoid; }
 }
+
+/* Product refresh: bright, confident workspace with softer surfaces and clear hierarchy. */
+:root { --app-bg:#f5f7fc; --surface:#fff; --brand:#3548b8; --brand-deep:#202e83; --mint:#21a67a; --coral:#ef765e; --violet:#8066dc; }
+html, body { background:var(--app-bg); }
+body { color:#18213d; }
+button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
+button, a { transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+button:active { transform:translateY(1px); }
+.app-shell { min-height:100dvh; }
+.app-sidebar { position:relative; z-index:20; display:flex; flex-direction:column; gap:0; padding:22px 16px; background:#fff; border-right:1px solid #e8ebf4; }
+.brand-lockup { display:flex; align-items:center; gap:11px; padding:4px 8px 28px; }
+.brand-mark { width:39px; height:39px; display:grid; place-items:center; position:relative; border-radius:13px; color:#fff; background:linear-gradient(145deg,#5367dc,#293b9e); font-size:19px; font-weight:900; box-shadow:0 7px 18px #3548b833; }
+.brand-mark span { position:absolute; right:5px; top:2px; color:#ffd46c; font-size:11px; }
+.nav-caption { padding:0 12px 9px; color:#9aa2b8; font-size:9px; font-weight:900; letter-spacing:.17em; }
+.app-nav-link { display:flex; align-items:center; gap:12px; border-radius:12px; padding:11px 12px; color:#68728f; font-size:13px; font-weight:750; }
+.app-nav-link:hover { background:#f1f3ff; color:#3548b8; }
+.app-nav-link.active { color:#fff; background:linear-gradient(110deg,#4358ca,#3548b8); box-shadow:0 7px 16px #3548b82a; }
+.nav-icon { display:grid; width:23px; height:23px; place-items:center; font-size:17px; }
+.sidebar-help { margin-top:auto; padding:15px; border:1px solid #e9edff; border-radius:17px; background:linear-gradient(145deg,#f4f6ff,#fbfcff); }
+.help-spark { display:grid; width:29px; height:29px; place-items:center; margin-bottom:10px; border-radius:10px; background:#e7ebff; color:#4358ca; }
+.sidebar-profile { display:flex; align-items:center; gap:10px; margin-top:16px; padding:15px 4px 0; border-top:1px solid #edf0f6; }
+.profile-avatar { display:grid; width:34px; height:34px; flex:none; place-items:center; border-radius:12px; color:#3548b8; background:#e9edff; font-weight:900; }
+.logout-button { width:30px; height:30px; border-radius:9px; color:#8992aa; background:#f5f6fa; }
+.logout-button:hover { color:#df5b4a; background:#fff0ed; }
+.app-main { min-width:0; }
+.app-topbar { display:flex; min-height:67px; align-items:center; justify-content:space-between; padding:10px clamp(18px,4vw,48px); border-bottom:1px solid #e9ecf4; background:#ffffffd9; backdrop-filter:blur(16px); }
+.topbar-help { display:flex; align-items:center; gap:8px; border:1px solid #e8ebf4; border-radius:999px; padding:7px 12px; color:#536080; font-size:12px; font-weight:800; }
+.topbar-help:first-letter { color:#3548b8; }
+.app-content { width:100%; max-width:1440px; margin:0 auto; padding:clamp(18px,3vw,38px); }
+.app-content h1 { letter-spacing:-.035em; }
+.app-content section.rounded-2xl, .app-content .rounded-2xl.border { border-color:#e9edf5; box-shadow:0 5px 20px #26345d08; }
+.app-content .bg-white { background:#fff; }
+.app-content .rounded-2xl { border-radius:18px; }
+.app-content button.rounded-xl { border-radius:11px; }
+.hero-panel { position:relative; overflow:hidden; min-height:220px; display:flex; align-items:center; padding:clamp(24px,4vw,42px); border-radius:24px; background:radial-gradient(circle at 85% 25%,#7284ed 0,transparent 27%),linear-gradient(115deg,#273991,#4056c5 68%,#6172d7); box-shadow:0 16px 36px #3548b826; }
+.eyebrow { color:#dce3ff; font-size:10px; font-weight:900; letter-spacing:.2em; }
+.hero-orb { position:absolute; right:9%; top:50%; display:grid; width:124px; height:124px; place-items:center; transform:translateY(-50%) rotate(-9deg); border:1px solid #ffffff55; border-radius:34px; color:#fff; background:#ffffff18; font-size:72px; font-weight:900; box-shadow:0 15px 35px #15246a44; }
+.guide-step { position:relative; overflow:hidden; }
+.step-number { color:#596cda; font-size:11px; font-weight:900; letter-spacing:.12em; }
+.help-accordion { overflow:hidden; border:1px solid #e7ebf4; border-radius:17px; background:#fff; box-shadow:0 4px 15px #26345d06; }
+.help-accordion.is-open { border-color:#cbd3ff; box-shadow:0 9px 25px #3548b80c; }
+.help-icon { display:grid; width:42px; height:42px; flex:none; place-items:center; border-radius:14px; color:#4055c5; background:#edf0ff; font-size:19px; font-weight:900; }
+.guide-bullet { display:grid; width:23px; height:23px; flex:none; place-items:center; border-radius:8px; color:#4358ca; background:#edf0ff; font-size:11px; font-weight:900; }
+
+@media (min-width:768px) {
+  .app-shell { display:grid; grid-template-columns:246px minmax(0,1fr); }
+  .app-sidebar { position:sticky; top:0; height:100dvh; }
+}
+@media (max-width:767px) {
+  .app-sidebar { padding:13px 12px 10px; border-right:0; border-bottom:1px solid #e8ebf4; }
+  .brand-lockup { padding:0 4px 12px; }
+  .nav-caption, .sidebar-help, .sidebar-profile { display:none; }
+  .app-sidebar nav { overflow-x:auto; padding-bottom:2px; }
+  .app-nav-link { flex:none; padding:9px 11px; white-space:nowrap; }
+  .app-nav-link .nav-icon { display:none; }
+  .app-topbar { min-height:56px; }
+  .hero-orb { right:-16px; width:90px; height:90px; font-size:54px; opacity:.65; }
+}
+
+/* Live game track */
+.race-track { position:relative; overflow:hidden; border:1px solid #e8ebf5; border-radius:18px; padding:18px; background:linear-gradient(135deg,#f8f9ff,#f1f4ff); }
+.race-lane { position:relative; height:47px; margin-top:9px; border-bottom:2px dashed #d7dcef; }
+.race-lane:last-child { border-bottom:0; }
+.race-progress { position:absolute; left:0; top:0; height:34px; border-radius:9px; background:linear-gradient(90deg,#dfe5ff,#e9edff); }
+.race-runner { position:absolute; top:0; z-index:2; display:flex; align-items:center; gap:7px; max-width:75%; white-space:nowrap; }
+.race-car { display:grid; width:34px; height:30px; flex:none; place-items:center; border:2px solid #fff; border-radius:10px; background:#4056c5; color:white; font-size:17px; box-shadow:0 4px 10px #263b9d35; }
+.race-name { overflow:hidden; max-width:125px; text-overflow:ellipsis; border-radius:7px; padding:4px 7px; background:#fff; color:#34405f; font-size:11px; font-weight:850; box-shadow:0 2px 8px #26345d10; }
+.finish-line { position:absolute; right:9%; top:0; bottom:0; width:3px; border-left:3px dotted #e6a83a; }
+@media (prefers-reduced-motion: reduce) { .race-runner, .race-progress { transition:none !important; } }

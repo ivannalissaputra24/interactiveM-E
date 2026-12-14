@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { motion } from "motion/react";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import type { Question, Summary } from "../../shared/questions";
 import { num, pct } from "../lib/id";
@@ -11,7 +12,7 @@ export function WordCloud({ words, big }: { words: { text: string; count: number
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 py-4" aria-label="Awan kata">
       {words.slice(0, 40).map((w, i) => (
-        <span key={w.text} className="font-extrabold leading-none transition-all" style={{ fontSize: base + (span * w.count) / max, color: PALETTE[i % PALETTE.length] }} title={`${w.count} kali`}>{w.text}</span>
+        <motion.span key={w.text} initial={{ opacity: 0, scale: .72, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay: Math.min(i * .025, .5), type: "spring", stiffness: 180, damping: 15 }} className="font-extrabold leading-none transition-all" style={{ fontSize: base + (span * w.count) / max, color: PALETTE[i % PALETTE.length] }} title={`${w.count} kali`}>{w.text}</motion.span>
       ))}
     </div>
   );
@@ -60,7 +61,7 @@ export function ResultView({ q, s, showKey, big }: { q: Question; s: Summary; sh
     return (
       <div style={{ height: data.length * h + 40 }}>
         <p className="mb-1 text-xs text-muted">Rata-rata posisi, makin kecil makin diprioritaskan</p>
-        <ResponsiveContainer><BarChart data={data} layout="vertical" margin={{ right: 40 }}><CartesianGrid horizontal={false} stroke="#dde0ee" /><XAxis type="number" hide domain={[0, data.length]} /><YAxis type="category" dataKey="label" width={big ? 220 : 130} tick={{ fontSize: big ? 16 : 12 }} /><Bar dataKey="rank" fill="#27379b" radius={6} isAnimationActive={false}><LabelList dataKey="rank" position="right" formatter={(v: any) => Number(v).toFixed(1)} /></Bar></BarChart></ResponsiveContainer>
+        <ResponsiveContainer><BarChart data={data} layout="vertical" margin={{ right: 40 }}><CartesianGrid horizontal={false} stroke="#dde0ee" /><XAxis type="number" hide domain={[0, data.length]} /><YAxis type="category" dataKey="label" width={big ? 220 : 130} tick={{ fontSize: big ? 16 : 12 }} /><Bar dataKey="rank" fill="#27379b" radius={6} isAnimationActive={true} animationDuration={850}><LabelList dataKey="rank" position="right" formatter={(v: any) => Number(v).toFixed(1)} /></Bar></BarChart></ResponsiveContainer>
       </div>
     );
   }
@@ -73,7 +74,7 @@ export function ResultView({ q, s, showKey, big }: { q: Question; s: Summary; sh
     return (
       <div>
         <p className="mb-1 text-sm text-muted">Rata-rata <strong className="text-ink">{num(s.mean, 2)}</strong> dari {s.total} jawaban</p>
-        <div className="h-60"><ResponsiveContainer><BarChart data={data}><CartesianGrid vertical={false} stroke="#dde0ee" /><XAxis dataKey="label" tick={{ fontSize: big ? 14 : 11 }} interval={0} /><YAxis allowDecimals={false} width={28} tick={{ fontSize: 12 }} /><Bar dataKey="n" fill="#27379b" radius={[6, 6, 0, 0]} isAnimationActive={false}><LabelList dataKey="n" position="top" /></Bar></BarChart></ResponsiveContainer></div>
+        <div className="h-60"><ResponsiveContainer><BarChart data={data}><CartesianGrid vertical={false} stroke="#dde0ee" /><XAxis dataKey="label" tick={{ fontSize: big ? 14 : 11 }} interval={0} /><YAxis allowDecimals={false} width={28} tick={{ fontSize: 12 }} /><Bar dataKey="n" fill="#27379b" radius={[6, 6, 0, 0]} isAnimationActive={true} animationDuration={850}><LabelList dataKey="n" position="top" /></Bar></BarChart></ResponsiveContainer></div>
       </div>
     );
   }
@@ -84,7 +85,7 @@ export function ResultView({ q, s, showKey, big }: { q: Question; s: Summary; sh
       <ResponsiveContainer>
         <BarChart data={data} layout="vertical" margin={{ right: 120 }}>
           <XAxis type="number" hide domain={[0, "dataMax"]} /><YAxis type="category" dataKey="label" width={big ? 240 : 140} tick={{ fontSize: big ? 18 : 12 }} />
-          <Bar dataKey="n" radius={6} isAnimationActive={false}>
+          <Bar dataKey="n" radius={6} isAnimationActive={true} animationDuration={850}>
             {data.map((d, i) => <Cell key={i} fill={showKey ? (d.ok ? "#178a67" : "#b9bfd8") : PALETTE[i % PALETTE.length]} />)}
             <LabelList dataKey="n" position="right" fill="#151a33" fontSize={big ? 18 : 12} fontWeight={700} formatter={(v: any) => `${v} (${Math.round((Number(v) / total) * 100)}%)`} />
           </Bar>
