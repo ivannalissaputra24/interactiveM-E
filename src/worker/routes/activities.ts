@@ -186,6 +186,7 @@ const questionInput = z.object({
     center: z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)]).optional(),
     zoom: z.number().int().min(1).max(18).optional(),
     images: z.array(z.string().url().max(500)).max(12).optional(),
+    optionIcons: z.array(z.string().max(16)).max(12).optional(),
     pairs: z.array(z.object({ left: z.string().trim().min(1).max(200), right: z.string().trim().min(1).max(200) })).max(10).optional(),
   }).default({}),
   correct: z.any().nullish(),
