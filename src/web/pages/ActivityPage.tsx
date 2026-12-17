@@ -202,7 +202,7 @@ function Settings({ data, reload }: { data: any; reload: () => Promise<any> }) {
         <Field label="Nama tim" hint="Satu nama per baris, maksimal 12 tim."><Textarea rows={3} value={(f.settings.teams ?? []).join("\n")} onChange={(e) => { setF({ ...f, settings: { ...f.settings, teams: e.target.value.split("\n").map((x: string) => x.trim()).filter(Boolean).slice(0, 12) } }); setOk(false); }} /></Field>
       </Card>
       <Card className="space-y-4">
-        <div><h2 className="font-bold">Gamifikasi</h2><p className="text-sm text-muted">Matikan semuanya untuk sesi yang membutuhkan suasana netral dan serius.</p></div>
+        <div><h2 className="font-bold">Gamifikasi untuk sesi Games</h2><p className="text-sm text-muted">Pengaturan poin, bonus, dan peringkat hanya berlaku saat Anda memilih Games / Quiz. Sesi FGD / M&E tetap netral tanpa leaderboard dan tetap dapat menampilkan umpan balik benar atau belum tepat pada pertanyaan yang dinilai.</p></div>
         <Toggle checked={g.enabled} onChange={(v) => setG({ enabled: v })} label="Aktifkan gamifikasi" hint="Poin, peringkat, rentetan jawaban benar, dan animasi." />
         <div className={`grid gap-4 pl-14 sm:grid-cols-2 ${g.enabled ? "" : "pointer-events-none opacity-40"}`}>
           <Toggle checked={g.leaderboard} onChange={(v) => setG({ leaderboard: v })} label="Papan peringkat" />
