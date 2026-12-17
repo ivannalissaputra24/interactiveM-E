@@ -313,6 +313,9 @@ export class SessionRoom extends DurableObject<Env> {
     const participantCount = this.sql.exec("SELECT COUNT(*) AS n FROM participants").one().n as number;
     const rows = q ? this.currentRows(q.id) : [];
     const answeredCount = q ? (this.sql.exec("SELECT COUNT(DISTINCT dedupe_key) AS n FROM responses WHERE question_id = ?", q.id).one().n as number) : 0;
+    const answeredParticipants = host && q && !q.anonymous ? this.sql.exec(
+      `SELECT p.name, COUNT(*) AS answered FROM responses r JOIN participants p ON p.id = r.participant_id WHERE r.question_id = ? AND r.participant_id IS NOT NULL GROUP BY r.participant_id ORDER BY MAX(r.submitted_at) DESC LIMIT 100`, q.id,
+    ).toArray().map((r) => ({ name: r.name as string, answered: r.answered as number })) : [];
     const showBoard = c.experienceMode === "game" && g.enabled && g.leaderboard && (c.qState === "closed" || c.status === "ended");
     const lb = showBoard || host ? this.leaderboard(att.pid) : { rows: [], myRank: null };
 
@@ -321,7 +324,7 @@ export class SessionRoom extends DurableObject<Env> {
       questionCount: c.questions.length, closesAt: c.closesAt, serverNow: Date.now(),
       question: q ? (host ? q : publicQuestion(q)) : null,
       outline: host ? c.questions.map((x) => ({ id: x.id, type: x.type, prompt: x.prompt })) : [],
-      participantCount, online, answeredCount, resultsVisible: c.resultsVisible, settings: c.settings,
+      participantCount, online, answeredCount, answeredParticipants, resultsVisible: c.resultsVisible, settings: c.settings,
       summary: q && (host || (c.resultsVisible && c.qState === "closed" && q.type !== "qna")) ? summarize(q, rows) : null,
       leaderboard: c.experienceMode === "game" && g.enabled && g.leaderboard && (host || showBoard) ? lb.rows : null,
       survey: c.mode === "survey" && !host ? { questions: c.questions.map(publicQuestion), answered: this.surveyAnswered(att.pid) } : null,
