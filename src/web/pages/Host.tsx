@@ -135,7 +135,7 @@ export default function Host() {
         <div className="mt-8 rounded-3xl border border-white/15 bg-white/10 p-5 md:p-7"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-lg font-bold">{s.answeredCount} / {s.participantCount} sudah menjawab</p><span className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold">{s.qState === "open" ? "Jawaban dibuka" : "Jawaban ditutup"}</span></div><div className="mt-3 h-3 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#f5d36b] transition-all" style={{ width: `${answeredPct}%` }} /></div>
           {q.type === "qna" ? <div className="mt-5 text-left"><QnaList items={s.qna ?? []} big /></div> : s.summary && <div className="mt-5 text-left"><ResultView q={q} s={s.summary} showKey={s.qState === "closed"} big /></div>}
         </div>
-        {s.experienceMode === "game" && s.experienceMode === "game" && gam.enabled && gam.leaderboard && s.leaderboard && s.leaderboard.length > 0 && <div className="mt-6"><RaceBoard rows={s.leaderboard} /></div>}
+        {s.experienceMode === "game" && gam.enabled && gam.leaderboard && s.leaderboard && s.leaderboard.length > 0 && <div className="mt-6"><RaceBoard rows={s.leaderboard} /></div>}
       </div>
       <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-5"><span className="text-sm text-white/60">{s.experienceMode === "game" ? "Mode permainan berjalan otomatis" : "Mode fasilitasi - hasil ditampilkan tanpa kompetisi"}</span><div className="flex gap-2">
         {s.experienceMode === "fgd" && s.qState === "open" && <Button variant="danger" onClick={() => send({ t: "host.close" })}>Tutup jawaban</Button>}
