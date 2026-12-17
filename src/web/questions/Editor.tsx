@@ -63,6 +63,11 @@ export function QuestionEditor({ q, onChange, onRemove, onMove, index, count }: 
                   {(q.type === "mcq" || q.type === "image") && <input type="radio" name={`c-${index}`} checked={q.correct === i} onChange={() => set({ correct: i })} aria-label={`Jawaban benar: ${o || i + 1}`} className="h-5 w-5 accent-[#178a67]" />}
                   {q.type === "multi" && <input type="checkbox" checked={(q.correct as number[] | null)?.includes(i) ?? false} onChange={(e) => { const c = new Set((q.correct as number[]) ?? []); e.target.checked ? c.add(i) : c.delete(i); set({ correct: [...c].sort() }); }} aria-label={`Jawaban benar: ${o || i + 1}`} className="h-5 w-5 accent-[#178a67]" />}
                   <Input value={o} onChange={(e) => setOpt(i, e.target.value)} placeholder={`Pilihan ${i + 1}`} />
+                  {(q.type === "mcq" || q.type === "image" || q.type === "multi") && (
+                    <span className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold ${(q.type === "multi" ? (q.correct as number[] | null)?.includes(i) : q.correct === i) ? "bg-daun-soft text-daun" : "bg-paper text-muted"}`}>
+                      {(q.type === "multi" ? (q.correct as number[] | null)?.includes(i) : q.correct === i) ? "✓ Jawaban benar" : "Tandai benar"}
+                    </span>
+                  )}
                   {q.type === "image" && <Input type="url" value={q.config.images?.[i] ?? ""} onChange={(e) => cfg({ images: opts.map((_, j) => (j === i ? e.target.value : q.config.images?.[j] ?? "")) })} placeholder="Alamat gambar https://" aria-label={`Gambar pilihan ${i + 1}`} />}
                   <Button variant="ghost" size="sm" disabled={opts.length <= 2} onClick={() => { cfg({ options: opts.filter((_, j) => j !== i), ...(q.type === "image" ? { images: (q.config.images ?? []).filter((_, j) => j !== i) } : {}) }); if (q.type === "mcq" || q.type === "image") set({ correct: null }); if (q.type === "multi") set({ correct: [] }); if (q.type === "ranking") set({ correct: null }); }} aria-label="Hapus pilihan">Hapus</Button>
                 </li>
@@ -70,7 +75,7 @@ export function QuestionEditor({ q, onChange, onRemove, onMove, index, count }: 
             </ul>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <Button variant="secondary" size="sm" disabled={opts.length >= 10} onClick={() => cfg({ options: [...opts, ""], ...(q.type === "image" ? { images: [...(q.config.images ?? []), ""] } : {}) })}>Tambah pilihan</Button>
-              {(q.type === "mcq" || q.type === "image") && <span className="text-xs text-muted">Pilih lingkaran di sebelah jawaban yang benar. Kosongkan untuk polling tanpa penilaian.</span>}
+              {(q.type === "mcq" || q.type === "image") && <span className="text-xs text-muted">Pilih lingkaran atau centang kotak pada setiap jawaban yang benar. Label “Jawaban benar” akan muncul setelah dipilih. Kosongkan untuk polling tanpa penilaian.</span>}
               {q.type === "ranking" && <Toggle checked={rankKey} onChange={(v) => set({ correct: v ? opts.map((_, i) => i) : null, points: v ? 100 : 0 })} label="Nilai urutan" hint="Skor hanya jika urutan peserta persis sama." />}
             </div>
           </div>
