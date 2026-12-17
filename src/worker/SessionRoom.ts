@@ -257,7 +257,8 @@ export class SessionRoom extends DurableObject<Env> {
         const q = c.questions[c.qIndex];
         if (c.status !== "live" || !q || c.qState === "open") return;
         c.qState = "open"; c.openedAt = Date.now();
-        c.closesAt = q.time_limit_s ? c.openedAt + q.time_limit_s * 1000 : null;
+        const duration = q.time_limit_s ?? (c.experienceMode === "game" ? 30 : null);
+        c.closesAt = duration ? c.openedAt + duration * 1000 : null;
         break;
       }
       case "host.close":
