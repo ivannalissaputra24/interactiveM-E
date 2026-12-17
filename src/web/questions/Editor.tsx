@@ -71,7 +71,7 @@ export function QuestionEditor({ q, onChange, onRemove, onMove, index, count }: 
                     </span>
                   )}
                   {q.type === "image" && <Input type="url" value={q.config.images?.[i] ?? ""} onChange={(e) => cfg({ images: opts.map((_, j) => (j === i ? e.target.value : q.config.images?.[j] ?? "")) })} placeholder="Alamat gambar https://" aria-label={`Gambar pilihan ${i + 1}`} />}
-                  <Button variant="ghost" size="sm" disabled={opts.length <= 2} onClick={() => { cfg({ options: opts.filter((_, j) => j !== i), ...(q.type === "image" ? { images: (q.config.images ?? []).filter((_, j) => j !== i) } : {}) }); if (q.type === "mcq" || q.type === "image") set({ correct: null }); if (q.type === "multi") set({ correct: [] }); if (q.type === "ranking") set({ correct: null }); }} aria-label="Hapus pilihan">Hapus</Button>
+                  <Button variant="ghost" size="sm" disabled={opts.length <= 2} onClick={() => { cfg({ options: opts.filter((_, j) => j !== i), optionIcons: (q.config.optionIcons ?? []).filter((_, j) => j !== i), ...(q.type === "image" ? { images: (q.config.images ?? []).filter((_, j) => j !== i) } : {}) }); if (q.type === "mcq" || q.type === "image") set({ correct: null }); if (q.type === "multi") set({ correct: [] }); if (q.type === "ranking") set({ correct: null }); }} aria-label="Hapus pilihan">Hapus</Button>
                 </li>
               ))}
             </ul>
