@@ -43,6 +43,7 @@ export interface RoomState {
   title: string;
   status: "lobby" | "live" | "ended";
   mode: "live" | "survey";           // survey: participants answer every question at their own pace
+  experienceMode: "fgd" | "game";    // FGD is facilitator-led; game uses automatic progression and scoring
   qIndex: number;                    // -1 before start
   qState: "idle" | "open" | "closed";
   questionCount: number;
