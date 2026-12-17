@@ -53,6 +53,7 @@ export interface RoomState {
   outline: { id: string; type: string; prompt: string }[]; // host only
   participantCount: number;
   online: number;
+  answeredParticipants: { name: string; answered: number }[]; // host-only participant progress list
   answeredCount: number;             // distinct participants who answered current question
   resultsVisible: boolean;
   settings: ActivitySettings;
