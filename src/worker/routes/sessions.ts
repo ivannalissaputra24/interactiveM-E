@@ -13,7 +13,7 @@ sessions.use("*", requireUser);
 sessions.post("/activity/:id", async (c) => {
   const a = await getAccessibleActivity(c, c.req.param("id"));
   if (!a) return c.json({ error: "Aktivitas tidak ditemukan." }, 404);
-  const b = z.object({ roundId: z.string(), mode: z.enum(["live", "survey"]).default("live") }).safeParse(await c.req.json().catch(() => null));
+  const b = z.object({ roundId: z.string(), mode: z.enum(["live", "survey"]).default("live"), experienceMode: z.enum(["fgd", "game"]).default("fgd") }).safeParse(await c.req.json().catch(() => null));
   if (!b.success) return c.json({ error: "Pilih putaran terlebih dahulu." }, 400);
   const r = await c.env.DB.prepare("SELECT id, (SELECT COUNT(*) FROM questions WHERE round_id = rounds.id) AS n FROM rounds WHERE id = ? AND activity_id = ?").bind(b.data.roundId, a.id).first<{ id: string; n: number }>();
   if (!r) return c.json({ error: "Putaran tidak ditemukan." }, 404);
@@ -22,8 +22,8 @@ sessions.post("/activity/:id", async (c) => {
   for (let i = 0; i < 5; i++) {
     const code = newJoinCode();
     try {
-      await c.env.DB.prepare("INSERT INTO sessions (id, activity_id, round_id, join_code, status, mode, started_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, a.id, b.data.roundId, code, b.data.mode === "survey" ? "live" : "lobby", b.data.mode, b.data.mode === "survey" ? nowIso() : null, c.get("user").id).run();
+      await c.env.DB.prepare("INSERT INTO sessions (id, activity_id, round_id, join_code, status, mode, experience_mode, started_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, a.id, b.data.roundId, code, b.data.mode === "survey" ? "live" : "lobby", b.data.mode, b.data.experienceMode, b.data.mode === "survey" ? nowIso() : null, c.get("user").id).run();
       return c.json({ id, code });
     } catch { /* code collision, retry */ }
   }
@@ -34,7 +34,7 @@ sessions.get("/activity/:id", async (c) => {
   const a = await getAccessibleActivity(c, c.req.param("id"));
   if (!a) return c.json({ error: "Aktivitas tidak ditemukan." }, 404);
   const res = await c.env.DB.prepare(
-    `SELECT s.id, s.join_code, s.status, s.mode, s.started_at, s.ended_at, r.title AS round_title, r.kind AS round_kind,
+    `SELECT s.id, s.join_code, s.status, s.mode, s.experience_mode, s.started_at, s.ended_at, r.title AS round_title, r.kind AS round_kind,
        (SELECT COUNT(*) FROM session_participants sp WHERE sp.session_id = s.id) AS participants,
        (SELECT COUNT(*) FROM responses x WHERE x.session_id = s.id) AS responses
      FROM sessions s JOIN rounds r ON r.id = s.round_id WHERE s.activity_id = ? ORDER BY s.rowid DESC`,
