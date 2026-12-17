@@ -30,6 +30,7 @@ export function QuestionEditor({ q, onChange, onRemove, onMove, index, count }: 
   const set = (p: Partial<Draft>) => onChange({ ...q, ...p });
   const cfg = (p: Partial<Draft["config"]>) => set({ config: { ...q.config, ...p } });
   const opts = q.config.options ?? [];
+  const icons = q.config.optionIcons ?? [];
   const setOpt = (i: number, v: string) => cfg({ options: opts.map((o, j) => (j === i ? v : o)) });
   const scorable = ["mcq", "image", "multi", "tf", "short", "ranking", "fib", "match"].includes(q.type);
   const rankKey = q.type === "ranking" && Array.isArray(q.correct);
@@ -60,17 +61,23 @@ export function QuestionEditor({ q, onChange, onRemove, onMove, index, count }: 
             <ul className="space-y-2">
               {opts.map((o, i) => (
                 <li key={i} className="flex items-center gap-2">
-                  {(q.type === "mcq" || q.type === "image") && <input type="radio" name={`c-${index}`} checked={q.correct === i} onChange={() => set({ correct: i })} aria-label={`Jawaban benar: ${o || i + 1}`} className="h-5 w-5 accent-[#178a67]" />}
+                  {(q.type === "mcq" || q.type === "image") && <input type="checkbox" checked={q.correct === i} onChange={(e) => set({ correct: e.target.checked ? i : null })} aria-label={`Jawaban benar: ${o || i + 1}`} className="h-5 w-5 accent-[#178a67]" />}
                   {q.type === "multi" && <input type="checkbox" checked={(q.correct as number[] | null)?.includes(i) ?? false} onChange={(e) => { const c = new Set((q.correct as number[]) ?? []); e.target.checked ? c.add(i) : c.delete(i); set({ correct: [...c].sort() }); }} aria-label={`Jawaban benar: ${o || i + 1}`} className="h-5 w-5 accent-[#178a67]" />}
+                  <select aria-label={`Ikon pilihan ${i + 1}`} title="Ikon pilihan" value={icons[i] ?? ""} onChange={(e) => cfg({ optionIcons: opts.map((_, j) => j === i ? e.target.value : icons[j] ?? "") })} className="w-14 shrink-0 rounded-xl border border-line bg-white px-2 py-2.5 text-center text-lg"><option value="">-</option>{["🌱","🌳","🌿","🍃","🌾","🌻","🌏","💧","🔥","🐾","🏡","👥","❤️","👍","👎","⭐","🎯","💡","📍","🛠️"].map(icon => <option key={icon} value={icon}>{icon}</option>)}</select>
                   <Input value={o} onChange={(e) => setOpt(i, e.target.value)} placeholder={`Pilihan ${i + 1}`} />
+                  {(q.type === "mcq" || q.type === "image" || q.type === "multi") && (
+                    <span className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold ${(q.type === "multi" ? (q.correct as number[] | null)?.includes(i) : q.correct === i) ? "bg-daun-soft text-daun" : "bg-paper text-muted"}`}>
+                      {(q.type === "multi" ? (q.correct as number[] | null)?.includes(i) : q.correct === i) ? "✓ Jawaban benar" : "Tandai benar"}
+                    </span>
+                  )}
                   {q.type === "image" && <Input type="url" value={q.config.images?.[i] ?? ""} onChange={(e) => cfg({ images: opts.map((_, j) => (j === i ? e.target.value : q.config.images?.[j] ?? "")) })} placeholder="Alamat gambar https://" aria-label={`Gambar pilihan ${i + 1}`} />}
-                  <Button variant="ghost" size="sm" disabled={opts.length <= 2} onClick={() => { cfg({ options: opts.filter((_, j) => j !== i), ...(q.type === "image" ? { images: (q.config.images ?? []).filter((_, j) => j !== i) } : {}) }); if (q.type === "mcq" || q.type === "image") set({ correct: null }); if (q.type === "multi") set({ correct: [] }); if (q.type === "ranking") set({ correct: null }); }} aria-label="Hapus pilihan">Hapus</Button>
+                  <Button variant="ghost" size="sm" disabled={opts.length <= 2} onClick={() => { cfg({ options: opts.filter((_, j) => j !== i), optionIcons: (q.config.optionIcons ?? []).filter((_, j) => j !== i), ...(q.type === "image" ? { images: (q.config.images ?? []).filter((_, j) => j !== i) } : {}) }); if (q.type === "mcq" || q.type === "image") set({ correct: null }); if (q.type === "multi") set({ correct: [] }); if (q.type === "ranking") set({ correct: null }); }} aria-label="Hapus pilihan">Hapus</Button>
                 </li>
               ))}
             </ul>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <Button variant="secondary" size="sm" disabled={opts.length >= 10} onClick={() => cfg({ options: [...opts, ""], ...(q.type === "image" ? { images: [...(q.config.images ?? []), ""] } : {}) })}>Tambah pilihan</Button>
-              {(q.type === "mcq" || q.type === "image") && <span className="text-xs text-muted">Pilih lingkaran di sebelah jawaban yang benar. Kosongkan untuk polling tanpa penilaian.</span>}
+              {(q.type === "mcq" || q.type === "image") && <span className="text-xs text-muted">Centang kotak untuk menandai jawaban benar. Untuk pilihan tunggal hanya satu opsi yang dapat dipilih; untuk pilihan jamak centang semua jawaban benar. Anda juga dapat memilih ikon visual di sebelah kiri setiap opsi.</span>}
               {q.type === "ranking" && <Toggle checked={rankKey} onChange={(v) => set({ correct: v ? opts.map((_, i) => i) : null, points: v ? 100 : 0 })} label="Nilai urutan" hint="Skor hanya jika urutan peserta persis sama." />}
             </div>
           </div>

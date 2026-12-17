@@ -38,7 +38,7 @@ export function AnswerInput({ q, seed, busy, onSubmit }: { q: Question; seed: st
           {order.map((i, pos) => (
             <button key={i} role="radio" aria-checked={one === i} onClick={() => setOne(i)} className={`overflow-hidden rounded-2xl border-2 text-left font-semibold ${one === i ? "border-batik bg-batik-soft" : "border-line bg-white"}`}>
               <img src={q.config.images?.[i]} alt={opts[i]} className="h-28 w-full object-cover" />
-              <span className="flex items-center gap-2 p-2.5 text-sm"><span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-extrabold ${BADGE[pos % BADGE.length]}`}>{String.fromCharCode(65 + pos)}</span>{opts[i]}</span>
+              <span className="flex items-center gap-2 p-2.5 text-sm"><span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-extrabold ${BADGE[pos % BADGE.length]}`}>{String.fromCharCode(65 + pos)}</span><span className="mr-1 text-2xl" aria-hidden="true">{q.config.optionIcons?.[i] ?? ""}</span>{opts[i]}</span>
             </button>
           ))}
         </div>
@@ -54,7 +54,7 @@ export function AnswerInput({ q, seed, busy, onSubmit }: { q: Question; seed: st
         <div role="radiogroup" aria-label={t("Pilihan jawaban")} className="grid gap-2.5">
           {order.map((i, pos) => (
             <button key={i} role="radio" aria-checked={sel(i)} onClick={() => setOne(idxOf(i) as number | boolean)} className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left font-semibold transition-colors ${sel(i) ? "border-batik bg-batik-soft" : "border-line bg-white"}`}>
-              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-extrabold ${BADGE[pos % BADGE.length]}`}>{String.fromCharCode(65 + pos)}</span>{opts[i]}
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-extrabold ${BADGE[pos % BADGE.length]}`}>{String.fromCharCode(65 + pos)}</span><span className="text-2xl" aria-hidden="true">{q.config.optionIcons?.[i] ?? ""}</span><span className="flex-1">{opts[i]}</span>
             </button>
           ))}
         </div>
@@ -69,7 +69,7 @@ export function AnswerInput({ q, seed, busy, onSubmit }: { q: Question; seed: st
         <div className="grid gap-2.5">
           {order.map((i, pos) => { const on = many.includes(i); return (
             <button key={i} role="checkbox" aria-checked={on} onClick={() => setMany(on ? many.filter((x) => x !== i) : [...many, i])} className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left font-semibold ${on ? "border-batik bg-batik-soft" : "border-line bg-white"}`}>
-              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-extrabold ${on ? "bg-batik text-white" : "bg-paper text-muted"}`}>{on ? "✓" : String.fromCharCode(65 + pos)}</span>{opts[i]}
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-extrabold ${on ? "bg-batik text-white" : "bg-paper text-muted"}`}>{on ? "✓" : String.fromCharCode(65 + pos)}</span><span className="text-2xl" aria-hidden="true">{q.config.optionIcons?.[i] ?? ""}</span><span className="flex-1">{opts[i]}</span>
             </button>); })}
         </div>
         <Submit ok={many.length > 0} a={many} />

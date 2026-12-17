@@ -16,6 +16,7 @@ interface Core {
   salt: string;
   status: "lobby" | "live" | "ended";
   mode: "live" | "survey";
+  experienceMode: "fgd" | "game";
   qIndex: number;
   qState: "idle" | "open" | "closed";
   openedAt: number | null;
@@ -99,7 +100,7 @@ export class SessionRoom extends DurableObject<Env> {
 
   private async loadFromD1(sessionId: string) {
     const s = await this.env.DB.prepare(
-      `SELECT s.id, s.join_code, s.status, s.mode, s.round_id, s.results_visible, a.title, a.settings_json
+      `SELECT s.id, s.join_code, s.status, s.mode, s.experience_mode, s.round_id, s.results_visible, a.title, a.settings_json
        FROM sessions s JOIN activities a ON a.id = s.activity_id WHERE s.id = ?`,
     ).bind(sessionId).first<any>();
     if (!s) return;
@@ -116,6 +117,7 @@ export class SessionRoom extends DurableObject<Env> {
       sessionId, code: s.join_code, title: s.title, salt: crypto.randomUUID(),
       status: s.status === "ended" ? "ended" : s.status === "live" ? "live" : "lobby",
       mode: s.mode === "survey" ? "survey" : "live",
+      experienceMode: s.experience_mode === "game" ? "game" : "fgd",
       qIndex: s.status === "live" ? 0 : -1, qState: "idle", openedAt: null, closesAt: null,
       resultsVisible: !!s.results_visible, nextFlushAt: null,
       settings: parseSettings(s.settings_json), questions,
@@ -180,7 +182,7 @@ export class SessionRoom extends DurableObject<Env> {
     const elapsed = !survey && c.openedAt ? Date.now() - c.openedAt : 0;
     const me = this.sql.exec("SELECT streak FROM participants WHERE id = ?", pid).toArray()[0];
     const streak = (me?.streak as number) ?? 0;
-    const points = g.enabled && !q.anonymous && !survey
+    const points = c.experienceMode === "game" && g.enabled && !q.anonymous && !survey
       ? computePoints(q, { correct, elapsedMs: elapsed, streak, timeBonus: g.timeBonus, streakBonus: g.streaks })
       : 0;
     const text = typeof msg.answer === "string" ? msg.answer : null;
@@ -255,7 +257,8 @@ export class SessionRoom extends DurableObject<Env> {
         const q = c.questions[c.qIndex];
         if (c.status !== "live" || !q || c.qState === "open") return;
         c.qState = "open"; c.openedAt = Date.now();
-        c.closesAt = q.time_limit_s ? c.openedAt + q.time_limit_s * 1000 : null;
+        const duration = q.time_limit_s ?? (c.experienceMode === "game" ? 30 : null);
+        c.closesAt = duration ? c.openedAt + duration * 1000 : null;
         break;
       }
       case "host.close":
@@ -310,21 +313,24 @@ export class SessionRoom extends DurableObject<Env> {
     const participantCount = this.sql.exec("SELECT COUNT(*) AS n FROM participants").one().n as number;
     const rows = q ? this.currentRows(q.id) : [];
     const answeredCount = q ? (this.sql.exec("SELECT COUNT(DISTINCT dedupe_key) AS n FROM responses WHERE question_id = ?", q.id).one().n as number) : 0;
-    const showBoard = g.enabled && g.leaderboard && (c.qState === "closed" || c.status === "ended");
+    const answeredParticipants = host && q && !q.anonymous ? this.sql.exec(
+      `SELECT p.name, COUNT(*) AS answered FROM responses r JOIN participants p ON p.id = r.participant_id WHERE r.question_id = ? AND r.participant_id IS NOT NULL GROUP BY r.participant_id ORDER BY MAX(r.submitted_at) DESC LIMIT 100`, q.id,
+    ).toArray().map((r) => ({ name: r.name as string, answered: r.answered as number })) : [];
+    const showBoard = c.experienceMode === "game" && g.enabled && g.leaderboard && (c.qState === "closed" || c.status === "ended");
     const lb = showBoard || host ? this.leaderboard(att.pid) : { rows: [], myRank: null };
 
     const st: RoomState = {
-      sessionId: c.sessionId, code: c.code, title: c.title, status: c.status, mode: c.mode, qIndex: c.qIndex, qState: c.qState,
+      sessionId: c.sessionId, code: c.code, title: c.title, status: c.status, mode: c.mode, experienceMode: c.experienceMode, qIndex: c.qIndex, qState: c.qState,
       questionCount: c.questions.length, closesAt: c.closesAt, serverNow: Date.now(),
       question: q ? (host ? q : publicQuestion(q)) : null,
       outline: host ? c.questions.map((x) => ({ id: x.id, type: x.type, prompt: x.prompt })) : [],
-      participantCount, online, answeredCount, resultsVisible: c.resultsVisible, settings: c.settings,
+      participantCount, online, answeredCount, answeredParticipants, resultsVisible: c.resultsVisible, settings: c.settings,
       summary: q && (host || (c.resultsVisible && c.qState === "closed" && q.type !== "qna")) ? summarize(q, rows) : null,
-      leaderboard: g.enabled && g.leaderboard && (host || showBoard) ? lb.rows : null,
+      leaderboard: c.experienceMode === "game" && g.enabled && g.leaderboard && (host || showBoard) ? lb.rows : null,
       survey: c.mode === "survey" && !host ? { questions: c.questions.map(publicQuestion), answered: this.surveyAnswered(att.pid) } : null,
       surveyCounts: c.mode === "survey" && host ? Object.fromEntries(c.questions.map((x) => [x.id, this.sql.exec("SELECT COUNT(DISTINCT dedupe_key) AS n FROM responses WHERE question_id = ?", x.id).one().n as number])) : null,
       qna: q?.type === "qna" && c.qState !== "idle" ? this.qnaItems(q.id, att.pid) : null,
-      teamBoard: g.enabled && g.leaderboard && (host || showBoard) && c.settings.teams.length ? this.teamBoard(att.pid ? ((this.sql.exec("SELECT team FROM participants WHERE id = ?", att.pid).toArray()[0]?.team as string | null) ?? null) : null) : null,
+      teamBoard: c.experienceMode === "game" && g.enabled && g.leaderboard && (host || showBoard) && c.settings.teams.length ? this.teamBoard(att.pid ? ((this.sql.exec("SELECT team FROM participants WHERE id = ?", att.pid).toArray()[0]?.team as string | null) ?? null) : null) : null,
     };
     if (!host && att.pid) {
       const p = this.sql.exec("SELECT name, points, streak FROM participants WHERE id = ?", att.pid).toArray()[0];
@@ -334,12 +340,12 @@ export class SessionRoom extends DurableObject<Env> {
         const mine = this.sql.exec("SELECT is_correct, points, dedupe_key FROM responses WHERE question_id = ? AND participant_id = ?", q.id, att.pid).toArray();
         answered = mine.length;
         if (q.anonymous) answered = (this.sql.exec("SELECT n FROM anon_answered WHERE question_id = ? AND participant_id = ?", q.id, att.pid).toArray()[0]?.n as number) ?? 0;
-        if (mine.length && c.qState === "closed" && g.feedback && isScorable(q)) {
+        if (mine.length && c.qState === "closed" && (c.experienceMode === "fgd" || g.feedback) && isScorable(q)) {
           const first = mine[0];
-          result = { correct: first.is_correct === null ? null : first.is_correct === 1, points: g.enabled ? (first.points as number) : 0, explanation: q.explanation };
+          result = { correct: first.is_correct === null ? null : first.is_correct === 1, points: c.experienceMode === "game" && g.enabled ? (first.points as number) : 0, explanation: q.explanation };
         }
       }
-      st.me = { id: att.pid, name: (p?.name as string) ?? "Peserta", points: g.enabled ? ((p?.points as number) ?? 0) : 0, rank: g.enabled ? lb.myRank : null, streak: g.enabled && g.streaks ? ((p?.streak as number) ?? 0) : 0, answered, result };
+      st.me = { id: att.pid, name: (p?.name as string) ?? "Peserta", points: c.experienceMode === "game" && g.enabled ? ((p?.points as number) ?? 0) : 0, rank: c.experienceMode === "game" && g.enabled ? lb.myRank : null, streak: c.experienceMode === "game" && g.enabled && g.streaks ? ((p?.streak as number) ?? 0) : 0, answered, result };
     }
     return st;
   }

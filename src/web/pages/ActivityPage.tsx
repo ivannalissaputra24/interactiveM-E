@@ -117,12 +117,13 @@ function Sessions({ data }: { data: any }) {
   const [roundId, setRoundId] = useState(data.rounds[0].id);
   const load = () => api(`/api/sessions/activity/${data.activity.id}`).then((r) => setList(r.sessions));
   useEffect(() => { load(); }, []);
-  const start = async (mode: "live" | "survey" = "live") => { setErr(""); try { const r = await api(`/api/sessions/activity/${data.activity.id}`, { body: { roundId, mode } }); nav(`/app/sesi/${r.id}`); } catch (e: any) { setErr(e.message); } };
+  const start = async (mode: "live" | "survey" = "live", experienceMode: "fgd" | "game" = "fgd") => { setErr(""); try { const r = await api(`/api/sessions/activity/${data.activity.id}`, { body: { roundId, mode, experienceMode } }); nav(`/app/sesi/${r.id}`); } catch (e: any) { setErr(e.message); } };
   return (
     <div className="space-y-4">
       <Card className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1"><Field label="Putaran yang dijalankan"><Select value={roundId} onChange={(e) => setRoundId(e.target.value)}>{data.rounds.map((r: any) => <option key={r.id} value={r.id}>{r.title} ({ROUND_KIND[r.kind]})</option>)}</Select></Field></div>
-        <Button size="lg" onClick={() => start("live")}>Mulai sesi baru</Button>
+        <Button size="lg" onClick={() => start("live", "fgd")}>Mulai FGD / M&E</Button>
+        <Button size="lg" variant="kunyit" onClick={() => start("live", "game")}>Mulai Games / Quiz</Button>
         <Button size="lg" variant="secondary" onClick={() => start("survey")}>Buka survei mandiri</Button>
         <div className="basis-full"><ErrorNote>{err}</ErrorNote></div>
       </Card>
@@ -130,7 +131,7 @@ function Sessions({ data }: { data: any }) {
         <div className="overflow-x-auto rounded-2xl border border-line bg-white"><table className="w-full text-sm">
           <thead className="bg-paper text-left text-muted"><tr><th className="p-3">Kode</th><th>Putaran</th><th>Status</th><th>Peserta</th><th>Jawaban</th><th>Dimulai</th><th /></tr></thead>
           <tbody>{list.map((s) => (
-            <tr key={s.id} className="border-t border-line"><td className="p-3 font-mono font-bold">{s.join_code}{s.mode === "survey" && <span className="ml-2 rounded-full bg-batik-soft px-2 py-0.5 font-sans text-xs font-semibold text-batik">Survei</span>}</td><td>{s.round_title}</td><td><Badge className={STATUS[s.status].cls}>{STATUS[s.status].label}</Badge></td><td>{s.participants}</td><td>{s.responses}</td><td>{fmtDate(s.started_at)}</td>
+            <tr key={s.id} className="border-t border-line"><td className="p-3 font-mono font-bold">{s.join_code}{s.mode === "survey" ? <span className="ml-2 rounded-full bg-batik-soft px-2 py-0.5 font-sans text-xs font-semibold text-batik">Survei</span> : <span className="ml-2 rounded-full bg-daun-soft px-2 py-0.5 font-sans text-xs font-semibold text-daun">{s.experience_mode === "game" ? "Games" : "FGD / M&E"}</span>}</td><td>{s.round_title}</td><td><Badge className={STATUS[s.status].cls}>{STATUS[s.status].label}</Badge></td><td>{s.participants}</td><td>{s.responses}</td><td>{fmtDate(s.started_at)}</td>
               <td className="p-3 text-right">{s.status !== "ended" ? <Button size="sm" onClick={() => nav(`/app/sesi/${s.id}`)}>Buka</Button> : <Button size="sm" variant="secondary" onClick={() => nav(`/app/aktivitas/${data.activity.id}/hasil?sesi=${s.id}`)}>Hasil</Button>}</td></tr>))}</tbody>
         </table></div>
       )}
@@ -201,7 +202,7 @@ function Settings({ data, reload }: { data: any; reload: () => Promise<any> }) {
         <Field label="Nama tim" hint="Satu nama per baris, maksimal 12 tim."><Textarea rows={3} value={(f.settings.teams ?? []).join("\n")} onChange={(e) => { setF({ ...f, settings: { ...f.settings, teams: e.target.value.split("\n").map((x: string) => x.trim()).filter(Boolean).slice(0, 12) } }); setOk(false); }} /></Field>
       </Card>
       <Card className="space-y-4">
-        <div><h2 className="font-bold">Gamifikasi</h2><p className="text-sm text-muted">Matikan semuanya untuk sesi yang membutuhkan suasana netral dan serius.</p></div>
+        <div><h2 className="font-bold">Gamifikasi untuk sesi Games</h2><p className="text-sm text-muted">Pengaturan poin, bonus, dan peringkat hanya berlaku saat Anda memilih Games / Quiz. Sesi FGD / M&E tetap netral tanpa leaderboard dan tetap dapat menampilkan umpan balik benar atau belum tepat pada pertanyaan yang dinilai.</p></div>
         <Toggle checked={g.enabled} onChange={(v) => setG({ enabled: v })} label="Aktifkan gamifikasi" hint="Poin, peringkat, rentetan jawaban benar, dan animasi." />
         <div className={`grid gap-4 pl-14 sm:grid-cols-2 ${g.enabled ? "" : "pointer-events-none opacity-40"}`}>
           <Toggle checked={g.leaderboard} onChange={(v) => setG({ leaderboard: v })} label="Papan peringkat" />

@@ -14,6 +14,7 @@ export interface QuestionConfig {
   maxLength?: number;       // open, short, wordcloud
   pairs?: { left: string; right: string }[]; // match
   images?: string[];        // image: one URL per option
+  optionIcons?: string[];   // optional emoji/icon per answer choice
   center?: [number, number]; // geo: initial map centre [lat, lng]
   zoom?: number;            // geo: initial zoom (1..18)
 }

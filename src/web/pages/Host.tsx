@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import QRCode from "qrcode";
@@ -42,12 +42,32 @@ function Countdown({ s, offset }: { s: RoomState; offset: number }) {
 
 export default function Host() {
   const { id } = useParams();
-  const [meta, setMeta] = useState<any>(null); const [err, setErr] = useState(""); const [qr, setQr] = useState("");
+  const [meta, setMeta] = useState<any>(null); const [err, setErr] = useState(""); const [qr, setQr] = useState(""); const [present, setPresent] = useState(false);
   useEffect(() => { api(`/api/sessions/${id}`).then(setMeta).catch((e) => setErr(e.message)); }, [id]);
   const code = meta?.session.join_code as string | undefined;
   const { state: s, link, sock } = useRoom(code ? `${wsBase()}/api/ws/${code}?role=host` : null);
   useEffect(() => { if (code) QRCode.toDataURL(joinUrl(code), { margin: 1, width: 360, color: { dark: "#151a33", light: "#ffffff" } }).then(setQr); }, [code]);
   const send = (m: HostCmd) => sock.current?.send(m);
+  const autoAdvanced = useRef<number | null>(null);
+  // Game sessions open their first question and advance after each closed question.
+  // FGD sessions remain under facilitator control.
+  useEffect(() => {
+    if (!s || s.status !== "live" || s.experienceMode !== "game") return;
+    if (s.qState === "idle") { send({ t: "host.open" }); return; }
+    if (s.qState === "open") {
+      autoAdvanced.current = null;
+      if (s.participantCount > 0 && s.answeredCount >= s.participantCount) send({ t: "host.close" });
+      return;
+    }
+    if (s.qState === "closed" && s.qIndex < s.questionCount - 1 && autoAdvanced.current !== s.qIndex) {
+      autoAdvanced.current = s.qIndex;
+      const timer = window.setTimeout(() => {
+        send({ t: "host.goto", index: s.qIndex + 1 });
+        window.setTimeout(() => send({ t: "host.open" }), 350);
+      }, 1800);
+      return () => window.clearTimeout(timer);
+    }
+  }, [s?.status, s?.experienceMode, s?.qState, s?.qIndex, s?.questionCount, s?.answeredCount, s?.participantCount]);
 
   if (err) return <div className="p-6"><ErrorNote>{err}</ErrorNote></div>;
   if (!meta || !s) return <Loading />;
@@ -105,10 +125,29 @@ export default function Host() {
 
   const answeredPct = s.participantCount ? Math.round((s.answeredCount / s.participantCount) * 100) : 0;
   return (
+    <>
+    {present && q && s.status !== "ended" && <section className="fixed inset-0 z-[100] flex min-h-dvh flex-col overflow-y-auto bg-[#111735] p-5 text-white md:p-10" aria-label="Mode presentasi">
+      <header className="flex items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-white/60">{s.experienceMode === "game" ? "Games & Challenge" : "FGD & Interactive M&E"}</p><p className="mt-1 text-sm font-semibold text-white/80">{meta.activity.title}</p></div><Button variant="secondary" onClick={() => setPresent(false)}>Keluar dari presentasi</Button></header>
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center py-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4"><p className="text-sm font-bold text-[#f5d36b]">PERTANYAAN {s.qIndex + 1} / {s.questionCount}</p><div className="flex items-center gap-5"><span className="text-sm text-white/70">{s.participantCount} peserta bergabung</span><Countdown s={s} offset={offset} /></div></div>
+        <motion.h1 key={q.id} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35 }} className="max-w-5xl text-4xl font-black leading-tight md:text-6xl">{q.prompt}</motion.h1>
+        {q.media_url && <img src={q.media_url} alt="" className="mt-7 max-h-[34dvh] max-w-full rounded-3xl object-contain" />}
+        <div className="mt-8 rounded-3xl border border-white/15 bg-white/10 p-5 md:p-7"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-lg font-bold">{s.answeredCount} / {s.participantCount} sudah menjawab</p><span className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold">{s.qState === "open" ? "Jawaban dibuka" : "Jawaban ditutup"}</span></div><div className="mt-3 h-3 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#f5d36b] transition-all" style={{ width: `${answeredPct}%` }} /></div>
+          {q.type === "qna" ? <div className="mt-5 text-left"><QnaList items={s.qna ?? []} big /></div> : s.summary && <div className="mt-5 text-left"><ResultView q={q} s={s.summary} showKey={s.qState === "closed"} big /></div>}
+        </div>
+        {s.experienceMode === "game" && gam.enabled && gam.leaderboard && s.leaderboard && s.leaderboard.length > 0 && <div className="mt-6"><RaceBoard rows={s.leaderboard} /></div>}
+      </div>
+      <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-5"><span className="text-sm text-white/60">{s.experienceMode === "game" ? "Mode permainan berjalan otomatis" : "Mode fasilitasi - hasil ditampilkan tanpa kompetisi"}</span><div className="flex gap-2">
+        {s.experienceMode === "fgd" && s.qState === "open" && <Button variant="danger" onClick={() => send({ t: "host.close" })}>Tutup jawaban</Button>}
+        <Button variant="secondary" disabled={s.qIndex <= 0} onClick={() => send({ t: "host.goto", index: s.qIndex - 1 })}>Sebelumnya</Button>
+        <Button variant="kunyit" onClick={() => s.experienceMode === "game" ? (s.qIndex < s.questionCount - 1 && send({ t: "host.goto", index: s.qIndex + 1 })) : (s.qState === "open" ? send({ t: "host.close" }) : send({ t: "host.open" }))}>{s.experienceMode === "game" ? "Lewati pertanyaan" : s.qState === "open" ? "Tutup pertanyaan" : "Buka pertanyaan"}</Button>
+      </div></footer>
+    </section>}
     <div className="grid min-h-dvh bg-paper lg:grid-cols-[280px_1fr]">
       <aside className="border-b border-line bg-white p-4 lg:border-b-0 lg:border-r">
         <div className="mb-3 flex items-center justify-between"><p className="text-sm font-bold text-muted">Kode <span className="font-mono text-base text-batik">{code}</span></p><span className={`text-xs font-semibold ${link === "online" ? "text-daun" : "text-sirih"}`} role="status">{link === "online" ? "Terhubung" : "Menyambung ulang…"}</span></div>
         <p className="mb-2 text-sm"><strong>{s.online}</strong> terhubung, {s.participantCount} bergabung</p>
+        <div className="mb-3 rounded-xl border border-line bg-paper p-3"><p className="mb-2 text-xs font-extrabold uppercase tracking-wide text-muted">Status peserta</p><p className="mb-2 text-xs">{s.answeredCount} sudah menjawab · {Math.max(0, s.participantCount - s.answeredCount)} belum menjawab</p><ul className="max-h-36 space-y-1 overflow-auto">{s.answeredParticipants.map((p) => <li key={p.name} className="flex items-center justify-between gap-2 text-xs"><span className="truncate font-semibold">{p.name}</span><span className="shrink-0 text-daun">✓ Menjawab</span></li>)}{s.answeredParticipants.length === 0 && <li className="text-xs text-muted">Belum ada jawaban masuk.</li>}</ul></div>
         <ol className="max-h-[40dvh] space-y-1 overflow-auto lg:max-h-[60dvh]">
           {s.outline.map((o, i) => (
             <li key={o.id}><button onClick={() => send({ t: "host.goto", index: i })} disabled={s.status === "ended"} className={`w-full rounded-xl px-3 py-2 text-left text-sm ${i === s.qIndex ? "bg-batik text-white" : "hover:bg-batik-soft"}`}><span className="font-bold">{i + 1}.</span> {o.prompt.slice(0, 60)}</button></li>
@@ -116,7 +155,8 @@ export default function Host() {
         </ol>
         <div className="mt-4 space-y-2 border-t border-line pt-4">
           {s.status === "live" && <Button variant="danger" className="w-full" onClick={() => confirm("Akhiri sesi untuk semua peserta?") && send({ t: "host.end" })}>Akhiri sesi</Button>}
-          <Button variant="secondary" className="w-full" onClick={() => document.documentElement.requestFullscreen?.()}>Layar penuh</Button>
+          <Button variant="kunyit" className="w-full" onClick={() => { setPresent(true); document.documentElement.requestFullscreen?.().catch(() => {}); }}>Mulai mode presentasi</Button>
+          <Button variant="secondary" className="w-full" onClick={() => document.documentElement.requestFullscreen?.()}>Layar penuh dashboard</Button>
           <Link to={`/app/aktivitas/${meta.activity.id}/hasil?sesi=${id}`} className="block text-center text-sm font-semibold text-batik underline">Lihat hasil lengkap</Link>
         </div>
       </aside>
@@ -137,11 +177,11 @@ export default function Host() {
               </div>
               {q.type === "qna" ? <QnaList items={s.qna ?? []} big /> : s.summary && <ResultView q={q} s={s.summary} showKey={s.qState === "closed"} big />}
             </div>
-            {gam.enabled && gam.leaderboard && s.leaderboard && s.leaderboard.length > 0 && (
+            {s.experienceMode === "game" && gam.enabled && gam.leaderboard && s.leaderboard && s.leaderboard.length > 0 && (
               <div className="rounded-2xl border border-line bg-white p-5"><h2 className="mb-2 font-bold">Papan peringkat</h2><ol className="grid gap-1.5 sm:grid-cols-2">{s.leaderboard.map((r) => <li key={r.rank} className="flex items-center gap-3 rounded-xl bg-paper px-3.5 py-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-kunyit font-extrabold">{r.rank}</span><span className="flex-1 truncate font-semibold">{r.name}</span><span className="tabular-nums font-bold text-batik">{r.points}</span></li>)}</ol></div>
             )}
-            {gam.enabled && gam.leaderboard && s.leaderboard && s.leaderboard.length > 0 && <RaceBoard rows={s.leaderboard} />}
-            {gam.enabled && gam.leaderboard && s.teamBoard && s.teamBoard.length > 0 && <div className="rounded-2xl border border-line bg-white p-5"><TeamBoard rows={s.teamBoard} /></div>}
+            {s.experienceMode === "game" && gam.enabled && gam.leaderboard && s.leaderboard && s.leaderboard.length > 0 && <RaceBoard rows={s.leaderboard} />}
+            {s.experienceMode === "game" && s.experienceMode === "game" && gam.enabled && gam.leaderboard && s.teamBoard && s.teamBoard.length > 0 && <div className="rounded-2xl border border-line bg-white p-5"><TeamBoard rows={s.teamBoard} /></div>}
             {q.explanation && s.qState === "closed" && <p className="rounded-2xl bg-daun-soft p-4 text-daun"><strong>Penjelasan:</strong> {q.explanation}</p>}
             <div className="sticky bottom-3 mt-auto flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-lg backdrop-blur">
               <Button variant="secondary" disabled={s.qIndex <= 0} onClick={() => send({ t: "host.goto", index: s.qIndex - 1 })}>Sebelumnya</Button>
@@ -153,5 +193,6 @@ export default function Host() {
         )}
       </main>
     </div>
+    </>
   );
 }
