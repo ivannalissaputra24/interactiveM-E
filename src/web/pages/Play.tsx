@@ -122,7 +122,7 @@ function Room({ code, creds, onDenied }: { code: string; creds: Creds; onDenied:
 
   if (!s) return <Shell>{stuck ? <><p className="mb-3 text-sm">{t("Tidak dapat masuk ke sesi. Mungkin sesi sudah berakhir atau data Anda perlu diperbarui.")}</p><Button className="w-full" onClick={onDenied}>{t("Gabung ulang")}</Button></> : <p role="status" className="text-center text-muted">{t("Menyambung…")}</p>}</Shell>;
 
-  const q = s.question; const me = s.me!; const g = s.settings.gamification; const offset = sock.current?.offset ?? 0;
+  const q = s.question; const me = s.me!; const g = s.settings.gamification; const isGame = s.experienceMode === "game"; const offset = sock.current?.offset ?? 0;
   const submit = async (a: Answer) => {
     setBusy(true); setErr("");
     const r = await sock.current!.answer(q!.id, a);
@@ -135,7 +135,7 @@ function Room({ code, creds, onDenied }: { code: string; creds: Creds; onDenied:
       <span className="font-bold">{me.name}</span>
       <span className="flex items-center gap-3">
         {pending > 0 && <span className="rounded-full bg-kunyit-soft px-2.5 py-1 text-xs font-bold" role="status">{t("{n} jawaban menunggu dikirim", { n: pending })}</span>}
-        {g.enabled && <span className="rounded-full bg-kunyit-soft px-3 py-1 font-bold tabular-nums">{t("{n} poin", { n: me.points })}</span>}
+        {isGame && g.enabled && <span className="rounded-full bg-kunyit-soft px-3 py-1 font-bold tabular-nums">{t("{n} poin", { n: me.points })}</span>}
         <LangSwitch />
         <span className={link === "online" ? "text-daun" : "font-bold text-sirih"} role="status">{link === "online" ? t("Terhubung") : t("Menyambung ulang…")}</span>
       </span>
@@ -153,7 +153,7 @@ function Room({ code, creds, onDenied }: { code: string; creds: Creds; onDenied:
 
   let body: React.ReactNode;
   if (ended || s.status === "ended") {
-    body = <div className="py-10 text-center"><h1 className="text-3xl font-extrabold">{t("Terima kasih!")}</h1><p className="mt-2 text-muted">{t("Sesi telah selesai dan jawaban Anda sudah tersimpan.")}</p>{g.enabled && me.rank && <p className="mt-5 text-xl font-bold">{t("Peringkat akhir Anda:")} <span className="text-batik">{me.rank}</span> dengan {me.points} poin</p>}{g.enabled && s.leaderboard && <Board rows={s.leaderboard} />}</div>;
+    body = <div className="py-10 text-center"><h1 className="text-3xl font-extrabold">{t("Terima kasih!")}</h1><p className="mt-2 text-muted">{t("Sesi telah selesai dan jawaban Anda sudah tersimpan.")}</p>{isGame && g.enabled && me.rank && <p className="mt-5 text-xl font-bold">{t("Peringkat akhir Anda:")} <span className="text-batik">{me.rank}</span> dengan {me.points} poin</p>}{isGame && g.enabled && s.leaderboard && <Board rows={s.leaderboard} />}</div>;
   } else if (s.status === "lobby") {
     body = <div className="py-14 text-center"><h1 className="text-2xl font-extrabold">{t("Anda sudah masuk")}</h1><p className="mt-2 text-muted">{t("Tunggu fasilitator memulai sesi. Layar ini akan berganti otomatis.")}</p></div>;
   } else if (!q || s.qState === "idle") {
@@ -182,15 +182,15 @@ function Room({ code, creds, onDenied }: { code: string; creds: Creds; onDenied:
           {r && r.correct !== null && (
             <motion.div initial={g.enabled ? { scale: 0.85, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} className={`mb-4 rounded-2xl p-5 text-center ${r.correct ? "bg-daun-soft text-daun" : "bg-sirih-soft text-sirih"}`}>
               <p className="text-2xl font-extrabold">{r.correct ? t("Benar") : t("Belum tepat")}</p>
-              {g.enabled && r.points > 0 && <p className="mt-1 font-bold">{t("+{n} poin", { n: r.points })}{me.streak > 1 && g.streaks ? `, ${t("{n} benar berturut-turut", { n: me.streak })}` : ""}</p>}
+              {isGame && g.enabled && r.points > 0 && <p className="mt-1 font-bold">{t("+{n} poin", { n: r.points })}{me.streak > 1 && g.streaks ? `, ${t("{n} benar berturut-turut", { n: me.streak })}` : ""}</p>}
               {r.explanation && <p className="mt-2 text-sm text-ink">{r.explanation}</p>}
             </motion.div>
           )}
         </AnimatePresence>
         {me.answered === 0 && <p className="mb-4 rounded-2xl bg-paper p-4 text-center text-muted">{t("Anda tidak menjawab pertanyaan ini.")}</p>}
         {s.summary && <div className="mb-4 rounded-2xl border border-line p-3"><ResultView q={q} s={s.summary} /></div>}
-        {g.enabled && s.teamBoard && s.teamBoard.length > 0 && <TeamBoard rows={s.teamBoard} />}
-        {g.enabled && s.leaderboard && s.leaderboard.length > 0 && <><Board rows={s.leaderboard} />{me.rank && <p className="mt-2 text-center text-sm">{t("Peringkat Anda:")} <strong>{me.rank}</strong></p>}</>}
+        {isGame && g.enabled && s.teamBoard && s.teamBoard.length > 0 && <TeamBoard rows={s.teamBoard} />}
+        {isGame && g.enabled && s.leaderboard && s.leaderboard.length > 0 && <><Board rows={s.leaderboard} />{me.rank && <p className="mt-2 text-center text-sm">{t("Peringkat Anda:")} <strong>{me.rank}</strong></p>}</>}
         <p className="mt-4 text-center text-sm text-muted">{t("Menunggu pertanyaan berikutnya…")}</p>
       </div>
     );
