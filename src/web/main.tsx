@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import AppLayout, { RequireAuth } from "./pages/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import Activities from "./pages/Activities";
+import ActivityCategory from "./pages/ActivityCategory";
 import ActivityPage from "./pages/ActivityPage";
 import ApiKeys from "./pages/ApiKeys";
 import Compare from "./pages/Compare";
@@ -30,6 +31,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/app" element={<AppLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="aktivitas" element={<Activities />} />
+            <Route path="aktivitas/jenis/:type" element={<ActivityCategory />} />
             <Route path="aktivitas/:id" element={<ActivityPage />} />
             <Route path="aktivitas/:id/hasil" element={<Results />} />
             <Route path="perbandingan" element={<Compare />} />

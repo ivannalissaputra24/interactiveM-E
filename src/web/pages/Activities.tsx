@@ -1,65 +1,27 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
-import { CATEGORIES } from "../lib/id";
-import { Button, Card, Empty, ErrorNote, Field, Input, Loading, Modal, Select, Textarea } from "../components/ui";
+import { Card, Loading } from "../components/ui";
+
+const types = [
+  { key: "facilitation", path: "fasilitasi", number: "01", title: "Fasilitasi & pengumpulan data", description: "Kumpulkan masukan, pengalaman, dan data peserta melalui sesi interaktif terpandu atau pengisian mandiri.", icon: "◉", tone: "bg-daun-soft text-daun", action: "Buka ruang fasilitasi" },
+  { key: "assessment", path: "pre-post", number: "02", title: "Pre-test & post-test", description: "Ukur perubahan pengetahuan peserta sebelum dan sesudah pelatihan, lalu bandingkan hasilnya.", icon: "↗", tone: "bg-kunyit-soft text-batik", action: "Buka evaluasi pelatihan" },
+  { key: "game", path: "games", number: "03", title: "Games & kompetisi", description: "Bangun permainan interaktif dengan poin, tantangan, bonus, dan papan peringkat langsung.", icon: "✦", tone: "bg-lavender-soft text-lavender", action: "Buka games" },
+];
 
 export default function Activities() {
-  const [list, setList] = useState<any[] | null>(null); const [err, setErr] = useState("");
-  const [sp, setSp] = useSearchParams(); const nav = useNavigate();
-  const load = () => api("/api/activities").then((r) => setList(r.activities)).catch((e) => setErr(e.message));
-  useEffect(() => { load(); }, []);
-  const [f, setF] = useState({ title: "", description: "", category: CATEGORIES[0], target_group: "", identity_mode: "nickname", activity_type: "facilitation" });
-  const [formErr, setFormErr] = useState("");
-  const activityTypeLabels: Record<string, string> = { facilitation: "Fasilitasi & pengumpulan data", assessment: "Pre-test & post-test", game: "Games & kompetisi" };
-  const create = async (e: React.FormEvent) => {
-    e.preventDefault(); setFormErr("");
-    try { const r = await api("/api/activities", { body: f }); nav(`/app/aktivitas/${r.id}`); } catch (x: any) { setFormErr(x.message); }
-  };
-  const duplicate = async (id: string) => { await api(`/api/activities/${id}/duplicate`, { method: "POST", body: {} }); load(); };
-  const archive = async (id: string) => { if (confirm("Arsipkan aktivitas ini? Data yang sudah terkumpul tidak dihapus.")) { await api(`/api/activities/${id}`, { method: "DELETE" }); load(); } };
-
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-extrabold">Aktivitas</h1><Button onClick={() => setSp({ baru: "1" })}>Buat aktivitas</Button></div>
-      <ErrorNote>{err}</ErrorNote>
-      {!list ? <Loading /> : list.length === 0 ? <Empty title="Belum ada aktivitas">Mulai dengan satu aktivitas, misalnya pelatihan atau diskusi kelompok. Anda bisa menambahkan banyak pertanyaan di dalamnya.</Empty> : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {list.map((a) => (
-            <li key={a.id}>
-              <Card className="flex h-full flex-col">
-                <Link to={`/app/aktivitas/${a.id}`} className="text-lg font-bold hover:text-batik">{a.title}</Link>
-                <p className="text-sm text-muted">{a.category ?? "Tanpa kategori"} · {activityTypeLabels[String(a.activity_type ?? "facilitation")] ?? activityTypeLabels.facilitation}</p>
-                <p className="mt-3 text-sm">{a.question_count} pertanyaan, {a.session_count} sesi, {a.participant_count} peserta, {a.response_count} jawaban</p>
-                <div className="mt-4 flex gap-2 pt-1">
-                  <Button size="sm" onClick={() => nav(`/app/aktivitas/${a.id}`)}>Buka</Button>
-                  <Button size="sm" variant="secondary" onClick={() => nav(`/app/aktivitas/${a.id}/hasil`)}>Hasil</Button>
-                  <Button size="sm" variant="ghost" onClick={() => duplicate(a.id)}>Duplikat</Button>
-                  <Button size="sm" variant="ghost" onClick={() => archive(a.id)}>Arsipkan</Button>
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
-      {sp.get("baru") && (
-        <Modal title="Aktivitas baru" onClose={() => setSp({})}>
-          <form onSubmit={create} className="space-y-4">
-            <Field label="Judul"><Input required autoFocus value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Contoh: Pelatihan monitoring partisipatif" /></Field>
-            <Field label="Jenis aktivitas" hint="Jenis ini menentukan alur sesi dan fitur yang ditampilkan."><Select value={f.activity_type} onChange={(e) => setF({ ...f, activity_type: e.target.value })}><option value="facilitation">Fasilitasi & pengumpulan data</option><option value="assessment">Pre-test & post-test</option><option value="game">Games & kompetisi</option></Select></Field>
-            <Field label="Kategori"><Select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-            <Field label="Kelompok sasaran"><Input value={f.target_group} onChange={(e) => setF({ ...f, target_group: e.target.value })} placeholder="Contoh: Kader desa" /></Field>
-            <Field label="Deskripsi"><Textarea rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-            <Field label="Identitas peserta" hint="Bisa diubah nanti. Hanya kumpulkan data pribadi yang benar-benar diperlukan.">
-              <Select value={f.identity_mode} onChange={(e) => setF({ ...f, identity_mode: e.target.value })}>
-                <option value="anonymous">Anonim (tanpa nama)</option><option value="nickname">Nama panggilan</option><option value="named">Nama lengkap</option>
-              </Select>
-            </Field>
-            <ErrorNote>{formErr}</ErrorNote>
-            <Button className="w-full">Buat dan lanjut</Button>
-          </form>
-        </Modal>
-      )}
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  useEffect(() => { api("/api/activities").then((r) => { const c: Record<string, number> = { facilitation: 0, assessment: 0, game: 0 }; for (const a of r.activities ?? []) c[a.activity_type ?? "facilitation"] = (c[a.activity_type ?? "facilitation"] ?? 0) + 1; setCounts(c); }).catch(() => setCounts({ facilitation: 0, assessment: 0, game: 0 })); }, []);
+  return <div className="space-y-6">
+    <div><p className="text-xs font-extrabold uppercase tracking-[.18em] text-batik">Workspace / Aktivitas</p><h1 className="mt-1 text-3xl font-extrabold">Pilih jenis aktivitas</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Setiap aktivitas memiliki ruang kerja, alur sesi, dan hasil yang terpisah. Pilih sesuai tujuan kegiatan Anda.</p></div>
+    <div className="grid gap-4 lg:grid-cols-3">
+      {types.map((t) => <Link key={t.key} to={`/app/aktivitas/jenis/${t.path}`} className="group block rounded-2xl border border-line bg-white p-5 transition hover:-translate-y-1 hover:border-batik hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-batik">
+        <div className="flex items-start justify-between"><span className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl font-black ${t.tone}`}>{t.icon}</span><span className="text-xs font-extrabold tracking-widest text-muted">{t.number}</span></div>
+        <h2 className="mt-5 text-lg font-extrabold leading-snug">{t.title}</h2><p className="mt-2 min-h-20 text-sm leading-6 text-muted">{t.description}</p>
+        <div className="mt-5 flex items-center justify-between border-t border-line pt-4"><span className="text-sm font-extrabold text-batik">{t.action} →</span><span className="rounded-full bg-paper px-3 py-1 text-xs font-bold text-ink">{counts ? counts[t.key] ?? 0 : "…"} aktivitas</span></div>
+      </Link>)}
     </div>
-  );
+    <Card><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-extrabold">Semua aktivitas</h2><p className="mt-1 text-sm text-muted">Lihat seluruh aktivitas lintas kategori dalam satu daftar.</p></div><Link to="/app/aktivitas/jenis/fasilitasi" className="text-sm font-extrabold text-batik hover:underline">Kelola aktivitas →</Link></div></Card>
+    {!counts && <Loading />}
+  </div>;
 }
