@@ -173,3 +173,16 @@ html, body { background:#F6F1E8; color:#0F1722; }
 .fac-live-bridge > div { max-width:720px; }
 .fac-bridge-link { display:inline-flex; min-height:48px; align-items:center; gap:10px; border:1px solid #D4B985; border-radius:12px; padding:10px 16px; color:#0F1722; background:#B08D57; font-weight:900; white-space:nowrap; }
 .fac-bridge-link:hover { background:#E1C9A1; }
+
+
+/* Accessible contrast refinements */
+:root { --color-muted:#465160; }
+.text-muted { color:#465160 !important; }
+.app-sidebar .nav-caption { color:#D6CBB8; }
+.app-sidebar .sidebar-help p.text-muted { color:#E2DED5; }
+.app-sidebar .app-nav-link { color:#F0EADF; }
+.app-sidebar .app-nav-link.active { color:#0F1722; }
+.hero-panel p { color:#F3F4F6; }
+.help-accordion .text-muted, .guide-step .text-muted { color:#465160; }
+input, select, textarea { color:#111827; }
+input::placeholder, textarea::placeholder { color:#596273; opacity:1; }
