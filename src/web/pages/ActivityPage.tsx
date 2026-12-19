@@ -173,7 +173,7 @@ function Demographics({ data, reload }: { data: any; reload: () => Promise<any> 
 // ---- Settings ----------------------------------------------------------------
 function Settings({ data, reload }: { data: any; reload: () => Promise<any> }) {
   const a = data.activity;
-  const [f, setF] = useState({ title: a.title, description: a.description ?? "", category: a.category ?? "", facilitator_name: a.facilitator_name ?? "", target_group: a.target_group ?? "", planned_at: a.planned_at ?? "", duration_min: a.duration_min ?? "", visibility: a.visibility, registration: a.registration, identity_mode: a.identity_mode, settings: parseSettings(JSON.stringify(a.settings)) });
+  const [f, setF] = useState({ title: a.title, description: a.description ?? "", category: a.category ?? "", activity_type: a.activity_type ?? "facilitation", facilitator_name: a.facilitator_name ?? "", target_group: a.target_group ?? "", planned_at: a.planned_at ?? "", duration_min: a.duration_min ?? "", visibility: a.visibility, registration: a.registration, identity_mode: a.identity_mode, settings: parseSettings(JSON.stringify(a.settings)) });
   const [err, setErr] = useState(""); const [ok, setOk] = useState(false);
   const g = f.settings.gamification;
   const setG = (p: Partial<typeof g>) => { setF({ ...f, settings: { ...f.settings, gamification: { ...g, ...p } } }); setOk(false); };
@@ -187,6 +187,7 @@ function Settings({ data, reload }: { data: any; reload: () => Promise<any> }) {
       <Card className="grid gap-4 md:grid-cols-2">
         <div className="md:col-span-2"><Field label="Judul"><Input required value={f.title} onChange={S("title")} /></Field></div>
         <div className="md:col-span-2"><Field label="Deskripsi"><Textarea rows={2} value={f.description} onChange={S("description")} /></Field></div>
+        <Field label="Jenis aktivitas"><Select value={f.activity_type} onChange={S("activity_type")}><option value="facilitation">Fasilitasi & pengumpulan data</option><option value="assessment">Pre-test & post-test</option><option value="game">Games & kompetisi</option></Select></Field>
         <Field label="Kategori"><Select value={f.category} onChange={S("category")}><option value="">Tanpa kategori</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
         <Field label="Nama fasilitator"><Input value={f.facilitator_name} onChange={S("facilitator_name")} /></Field>
         <Field label="Kelompok sasaran"><Input value={f.target_group} onChange={S("target_group")} /></Field>
