@@ -11,7 +11,9 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
 const navItems = [
   { to: "/app", label: "Beranda", icon: "home", end: true },
-  { to: "/app/aktivitas", label: "Aktivitas", icon: "activity" },
+  { to: "/app/fasilitasi", label: "Fasilitasi & data", icon: "activity" },
+  { to: "/app/pre-post", label: "Pre-Post Test", icon: "compare" },
+  { to: "/app/games", label: "Games", icon: "spark" },
   { to: "/app/ruang-fasilitasi", label: "Ruang fasilitasi", icon: "spark" },
   { to: "/app/perbandingan", label: "Perbandingan", icon: "compare" },
   { to: "/app/kunci-api", label: "Kunci API", icon: "key" },
