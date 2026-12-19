@@ -120,11 +120,10 @@ function Sessions({ data }: { data: any }) {
   const start = async (mode: "live" | "survey" = "live", experienceMode: "fgd" | "game" = "fgd") => { setErr(""); try { const r = await api(`/api/sessions/activity/${data.activity.id}`, { body: { roundId, mode, experienceMode } }); nav(`/app/sesi/${r.id}`); } catch (e: any) { setErr(e.message); } };
   return (
     <div className="space-y-4">
+      <Card className="border-l-4 border-l-batik"><p className="text-sm font-bold">{({facilitation:"Fasilitasi & pengumpulan data",assessment:"Evaluasi pelatihan: pre-test dan post-test",game:"Games & kompetisi"} as Record<string,string>)[data.activity.activity_type ?? "facilitation"]}</p><p className="mt-1 text-sm text-muted">{data.activity.activity_type === "assessment" ? "Jalankan pre-test dan post-test sebagai putaran terpisah. Gunakan pertanyaan yang tertaut agar hasil dapat dibandingkan." : data.activity.activity_type === "game" ? "Sesi ini menggunakan poin, bonus, dan leaderboard sesuai pengaturan gamifikasi." : "Pilih presentasi terpandu atau mode mandiri. Aktivitas ini tidak menggunakan leaderboard."}</p></Card>
       <Card className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1"><Field label="Putaran yang dijalankan"><Select value={roundId} onChange={(e) => setRoundId(e.target.value)}>{data.rounds.map((r: any) => <option key={r.id} value={r.id}>{r.title} ({ROUND_KIND[r.kind]})</option>)}</Select></Field></div>
-        <Button size="lg" onClick={() => start("live", "fgd")}>Mulai FGD / M&E</Button>
-        <Button size="lg" variant="kunyit" onClick={() => start("live", "game")}>Mulai Games / Quiz</Button>
-        <Button size="lg" variant="secondary" onClick={() => start("survey")}>Buka survei mandiri</Button>
+        {data.activity.activity_type === "game" ? <Button size="lg" variant="kunyit" onClick={() => start("live", "game")}>Mulai permainan</Button> : data.activity.activity_type === "assessment" ? <><Button size="lg" onClick={() => start("live", "fgd")}>Mulai pre/post-test</Button><p className="basis-full text-xs text-muted">Pilih putaran Pre-test atau Post-test di atas sebelum memulai.</p></> : <><Button size="lg" onClick={() => start("live", "fgd")}>Mulai fasilitasi</Button><Button size="lg" variant="secondary" onClick={() => start("survey")}>Mode mandiri</Button></> }
         <div className="basis-full"><ErrorNote>{err}</ErrorNote></div>
       </Card>
       {!list ? <Loading /> : list.length === 0 ? <Empty title="Belum ada sesi">Mulai sesi untuk mendapatkan kode dan kode QR bagi peserta.</Empty> : (
@@ -174,7 +173,7 @@ function Demographics({ data, reload }: { data: any; reload: () => Promise<any> 
 // ---- Settings ----------------------------------------------------------------
 function Settings({ data, reload }: { data: any; reload: () => Promise<any> }) {
   const a = data.activity;
-  const [f, setF] = useState({ title: a.title, description: a.description ?? "", category: a.category ?? "", facilitator_name: a.facilitator_name ?? "", target_group: a.target_group ?? "", planned_at: a.planned_at ?? "", duration_min: a.duration_min ?? "", visibility: a.visibility, registration: a.registration, identity_mode: a.identity_mode, settings: parseSettings(JSON.stringify(a.settings)) });
+  const [f, setF] = useState({ title: a.title, description: a.description ?? "", category: a.category ?? "", activity_type: a.activity_type ?? "facilitation", facilitator_name: a.facilitator_name ?? "", target_group: a.target_group ?? "", planned_at: a.planned_at ?? "", duration_min: a.duration_min ?? "", visibility: a.visibility, registration: a.registration, identity_mode: a.identity_mode, settings: parseSettings(JSON.stringify(a.settings)) });
   const [err, setErr] = useState(""); const [ok, setOk] = useState(false);
   const g = f.settings.gamification;
   const setG = (p: Partial<typeof g>) => { setF({ ...f, settings: { ...f.settings, gamification: { ...g, ...p } } }); setOk(false); };
@@ -188,6 +187,7 @@ function Settings({ data, reload }: { data: any; reload: () => Promise<any> }) {
       <Card className="grid gap-4 md:grid-cols-2">
         <div className="md:col-span-2"><Field label="Judul"><Input required value={f.title} onChange={S("title")} /></Field></div>
         <div className="md:col-span-2"><Field label="Deskripsi"><Textarea rows={2} value={f.description} onChange={S("description")} /></Field></div>
+        <Field label="Jenis aktivitas"><Select value={f.activity_type} onChange={S("activity_type")}><option value="facilitation">Fasilitasi & pengumpulan data</option><option value="assessment">Pre-test & post-test</option><option value="game">Games & kompetisi</option></Select></Field>
         <Field label="Kategori"><Select value={f.category} onChange={S("category")}><option value="">Tanpa kategori</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
         <Field label="Nama fasilitator"><Input value={f.facilitator_name} onChange={S("facilitator_name")} /></Field>
         <Field label="Kelompok sasaran"><Input value={f.target_group} onChange={S("target_group")} /></Field>

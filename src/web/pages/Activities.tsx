@@ -9,8 +9,9 @@ export default function Activities() {
   const [sp, setSp] = useSearchParams(); const nav = useNavigate();
   const load = () => api("/api/activities").then((r) => setList(r.activities)).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
-  const [f, setF] = useState({ title: "", description: "", category: CATEGORIES[0], target_group: "", identity_mode: "nickname" });
+  const [f, setF] = useState({ title: "", description: "", category: CATEGORIES[0], target_group: "", identity_mode: "nickname", activity_type: "facilitation" });
   const [formErr, setFormErr] = useState("");
+  const activityTypeLabels: Record<string, string> = { facilitation: "Fasilitasi & pengumpulan data", assessment: "Pre-test & post-test", game: "Games & kompetisi" };
   const create = async (e: React.FormEvent) => {
     e.preventDefault(); setFormErr("");
     try { const r = await api("/api/activities", { body: f }); nav(`/app/aktivitas/${r.id}`); } catch (x: any) { setFormErr(x.message); }
@@ -28,7 +29,7 @@ export default function Activities() {
             <li key={a.id}>
               <Card className="flex h-full flex-col">
                 <Link to={`/app/aktivitas/${a.id}`} className="text-lg font-bold hover:text-batik">{a.title}</Link>
-                <p className="text-sm text-muted">{a.category ?? "Tanpa kategori"}</p>
+                <p className="text-sm text-muted">{a.category ?? "Tanpa kategori"} · {activityTypeLabels[String(a.activity_type ?? "facilitation")] ?? activityTypeLabels.facilitation}</p>
                 <p className="mt-3 text-sm">{a.question_count} pertanyaan, {a.session_count} sesi, {a.participant_count} peserta, {a.response_count} jawaban</p>
                 <div className="mt-4 flex gap-2 pt-1">
                   <Button size="sm" onClick={() => nav(`/app/aktivitas/${a.id}`)}>Buka</Button>
@@ -45,6 +46,7 @@ export default function Activities() {
         <Modal title="Aktivitas baru" onClose={() => setSp({})}>
           <form onSubmit={create} className="space-y-4">
             <Field label="Judul"><Input required autoFocus value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Contoh: Pelatihan monitoring partisipatif" /></Field>
+            <Field label="Jenis aktivitas" hint="Jenis ini menentukan alur sesi dan fitur yang ditampilkan."><Select value={f.activity_type} onChange={(e) => setF({ ...f, activity_type: e.target.value })}><option value="facilitation">Fasilitasi & pengumpulan data</option><option value="assessment">Pre-test & post-test</option><option value="game">Games & kompetisi</option></Select></Field>
             <Field label="Kategori"><Select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
             <Field label="Kelompok sasaran"><Input value={f.target_group} onChange={(e) => setF({ ...f, target_group: e.target.value })} placeholder="Contoh: Kader desa" /></Field>
             <Field label="Deskripsi"><Textarea rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>

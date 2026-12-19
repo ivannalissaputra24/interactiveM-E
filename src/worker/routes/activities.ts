@@ -23,6 +23,7 @@ async function roundActivity(c: any, roundId: string) {
 
 const activityInput = z.object({
   title: z.string().trim().min(1).max(200),
+  activity_type: z.enum(["facilitation", "assessment", "game"]).default("facilitation"),
   description: z.string().max(2000).nullish(),
   category: z.string().max(100).nullish(),
   facilitator_name: z.string().max(200).nullish(),
@@ -41,7 +42,7 @@ activities.get("/", async (c) => {
   const user = c.get("user");
   const where = user.role === "admin" ? "" : "AND a.owner_id = ?1";
   const stmt = c.env.DB.prepare(
-    `SELECT a.id, a.title, a.category, a.planned_at, a.created_at, a.identity_mode,
+    `SELECT a.id, a.title, a.category, a.activity_type, a.planned_at, a.created_at, a.identity_mode,
        (SELECT COUNT(*) FROM questions q JOIN rounds r ON r.id = q.round_id WHERE r.activity_id = a.id) AS question_count,
        (SELECT COUNT(*) FROM sessions s WHERE s.activity_id = a.id) AS session_count,
        (SELECT COUNT(*) FROM participants p WHERE p.activity_id = a.id) AS participant_count,
@@ -58,9 +59,9 @@ activities.post("/", async (c) => {
   const a = parsed.data, user = c.get("user"), id = newId("act"), now = nowIso();
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO activities (id, owner_id, title, description, category, facilitator_name, target_group, planned_at, duration_min, visibility, registration, identity_mode, settings_json, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, user.id, a.title, a.description ?? null, a.category ?? null, a.facilitator_name ?? user.name, a.target_group ?? null, a.planned_at ?? null, a.duration_min ?? null, a.visibility, a.registration, a.identity_mode, JSON.stringify(a.settings), now, now),
+      `INSERT INTO activities (id, owner_id, title, description, category, activity_type, facilitator_name, target_group, planned_at, duration_min, visibility, registration, identity_mode, settings_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, user.id, a.title, a.description ?? null, a.category ?? null, a.activity_type, a.facilitator_name ?? user.name, a.target_group ?? null, a.planned_at ?? null, a.duration_min ?? null, a.visibility, a.registration, a.identity_mode, JSON.stringify(a.settings), now, now),
     c.env.DB.prepare("INSERT INTO rounds (id, activity_id, kind, title, position) VALUES (?, ?, 'standalone', 'Pertanyaan', 1)").bind(newId("rnd"), id),
   ]);
   return c.json({ id });
@@ -88,8 +89,8 @@ activities.patch("/:id", async (c) => {
   if (!parsed.success) return c.json({ error: "Data aktivitas tidak valid." }, 400);
   const x = parsed.data;
   await c.env.DB.prepare(
-    `UPDATE activities SET title=?, description=?, category=?, facilitator_name=?, target_group=?, planned_at=?, duration_min=?, visibility=?, registration=?, identity_mode=?, settings_json=?, updated_at=? WHERE id=?`,
-  ).bind(x.title, x.description ?? null, x.category ?? null, x.facilitator_name ?? null, x.target_group ?? null, x.planned_at ?? null, x.duration_min ?? null, x.visibility, x.registration, x.identity_mode, JSON.stringify(x.settings), nowIso(), a.id).run();
+    `UPDATE activities SET title=?, description=?, category=?, activity_type=?, facilitator_name=?, target_group=?, planned_at=?, duration_min=?, visibility=?, registration=?, identity_mode=?, settings_json=?, updated_at=? WHERE id=?`,
+  ).bind(x.title, x.description ?? null, x.category ?? null, x.activity_type, x.facilitator_name ?? null, x.target_group ?? null, x.planned_at ?? null, x.duration_min ?? null, x.visibility, x.registration, x.identity_mode, JSON.stringify(x.settings), nowIso(), a.id).run();
   return c.json({ ok: true });
 });
 
@@ -117,8 +118,8 @@ activities.post("/:id/duplicate", async (c) => {
   const user = c.get("user"), id = newId("act"), now = nowIso();
   const stmts: D1PreparedStatement[] = [
     c.env.DB.prepare(
-      `INSERT INTO activities (id, owner_id, title, description, category, facilitator_name, target_group, planned_at, duration_min, visibility, registration, identity_mode, settings_json, created_at, updated_at)
-       SELECT ?, ?, title || ' (salinan)', description, category, facilitator_name, target_group, NULL, duration_min, visibility, registration, identity_mode, settings_json, ?, ? FROM activities WHERE id = ?`,
+      `INSERT INTO activities (id, owner_id, title, description, category, activity_type, facilitator_name, target_group, planned_at, duration_min, visibility, registration, identity_mode, settings_json, created_at, updated_at)
+       SELECT ?, ?, title || ' (salinan)', description, category, activity_type, facilitator_name, target_group, NULL, duration_min, visibility, registration, identity_mode, settings_json, ?, ? FROM activities WHERE id = ?`,
     ).bind(id, user.id, now, now, a.id),
   ];
   const rounds = (await c.env.DB.prepare("SELECT * FROM rounds WHERE activity_id = ? ORDER BY position").bind(a.id).all()).results as any[];
