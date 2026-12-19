@@ -13,17 +13,20 @@ sessions.use("*", requireUser);
 sessions.post("/activity/:id", async (c) => {
   const a = await getAccessibleActivity(c, c.req.param("id"));
   if (!a) return c.json({ error: "Aktivitas tidak ditemukan." }, 404);
-  const b = z.object({ roundId: z.string(), mode: z.enum(["live", "survey"]).default("live"), experienceMode: z.enum(["fgd", "game"]).default("fgd") }).safeParse(await c.req.json().catch(() => null));
+  const b = z.object({ roundId: z.string(), mode: z.enum(["live", "survey"]).default("live"), experienceMode: z.enum(["fgd", "game"]).optional() }).safeParse(await c.req.json().catch(() => null));
   if (!b.success) return c.json({ error: "Pilih putaran terlebih dahulu." }, 400);
   const r = await c.env.DB.prepare("SELECT id, (SELECT COUNT(*) FROM questions WHERE round_id = rounds.id) AS n FROM rounds WHERE id = ? AND activity_id = ?").bind(b.data.roundId, a.id).first<{ id: string; n: number }>();
   if (!r) return c.json({ error: "Putaran tidak ditemukan." }, 404);
   if (r.n === 0) return c.json({ error: "Putaran ini belum memiliki pertanyaan." }, 400);
+  const experienceMode = a.activity_type === "game" ? "game" : "fgd";
+  if (a.activity_type === "game" && b.data.mode === "survey") return c.json({ error: "Mode survei mandiri tidak tersedia untuk aktivitas games." }, 400);
+  if (a.activity_type !== "facilitation" && b.data.mode === "survey") return c.json({ error: "Mode mandiri hanya tersedia untuk aktivitas fasilitasi." }, 400);
   const id = newId("ses");
   for (let i = 0; i < 5; i++) {
     const code = newJoinCode();
     try {
       await c.env.DB.prepare("INSERT INTO sessions (id, activity_id, round_id, join_code, status, mode, experience_mode, started_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, a.id, b.data.roundId, code, b.data.mode === "survey" ? "live" : "lobby", b.data.mode, b.data.experienceMode, b.data.mode === "survey" ? nowIso() : null, c.get("user").id).run();
+        .bind(id, a.id, b.data.roundId, code, b.data.mode === "survey" ? "live" : "lobby", b.data.mode, experienceMode, b.data.mode === "survey" ? nowIso() : null, c.get("user").id).run();
       return c.json({ id, code });
     } catch { /* code collision, retry */ }
   }
