@@ -18,11 +18,58 @@ export default function ActivityCategory() {
   useEffect(() => { load(); }, []);
   const items = useMemo(() => (list ?? []).filter((a) => (a.activity_type ?? "facilitation") === cfg?.type), [list, cfg]);
   if (!cfg) return <div className="space-y-3"><h1 className="text-2xl font-extrabold">Jenis aktivitas tidak ditemukan</h1><Link to="/app/aktivitas" className="text-batik">Kembali ke Aktivitas</Link></div>;
+  const [sampleBusy, setSampleBusy] = useState(false);
+  const sampleQuestions = (kind: "facilitation" | "assessment" | "game") => {
+    const base = (type: string, prompt: string, config: any = {}, correct: any = null, explanation: string | null = null) => ({
+      type, prompt, config, correct, explanation, points: kind === "game" ? 100 : kind === "assessment" ? 1 : 0,
+      time_limit_s: kind === "game" ? 20 : null, required: true, shuffle: false, anonymous: false, max_responses: 1,
+    });
+    if (kind === "facilitation") return [
+      base("open", "Apa tantangan utama yang Anda hadapi dalam kegiatan atau pekerjaan saat ini?", { maxLength: 500 }),
+      base("wordcloud", "Sebutkan satu kata yang paling menggambarkan kondisi kelompok atau wilayah Anda.", { maxLength: 80 }),
+      base("likert", "Seberapa yakin Anda dapat menerapkan pengetahuan yang diperoleh?", { scaleMin: 1, scaleMax: 5, labels: ["Belum yakin", "Kurang yakin", "Cukup yakin", "Yakin", "Sangat yakin"] }),
+      base("mcq", "Apakah kelompok Anda sudah memiliki rencana kerja bersama?", { options: ["Sudah dan berjalan", "Sudah, tetapi belum berjalan", "Sedang disusun", "Belum ada"] }, null),
+    ];
+    const assessment = [
+      base("mcq", "Apa tujuan utama monitoring dan evaluasi (M&E)?", { options: ["Mengukur kemajuan dan mendukung perbaikan", "Menggantikan seluruh kegiatan", "Hanya memenuhi administrasi", "Menentukan siapa yang bersalah"] }, 0, "M&E membantu menilai kemajuan, hasil, dan kebutuhan perbaikan."),
+      base("mcq", "Data yang baik untuk M&E seharusnya...", { options: ["Relevan, dapat diverifikasi, dan dikumpulkan secara konsisten", "Selalu berupa angka", "Dikumpulkan hanya pada akhir program", "Tidak perlu sumber"] }, 0),
+      base("tf", "Indikator perlu memiliki definisi dan cara pengukuran yang jelas.", {}, true),
+      base("mcq", "Apa langkah yang tepat ketika hasil pemantauan menunjukkan target belum tercapai?", { options: ["Menganalisis penyebab dan menyusun tindak lanjut", "Menghapus indikator", "Mengabaikan data", "Mengubah hasil tanpa verifikasi"] }, 0),
+      base("open", "Sebutkan satu hal yang ingin Anda terapkan setelah pelatihan.", { maxLength: 300 }),
+    ];
+    const game = [
+      base("mcq", "Apa kepanjangan dari GIS dalam konteks pemetaan?", { options: ["Geographic Information System", "Global Information Service", "General Imaging Software", "Geological Index Survey"] }, 0),
+      base("tf", "Data koordinat dapat digunakan untuk menunjukkan lokasi suatu objek di permukaan bumi.", {}, true),
+      base("mcq", "Manakah contoh data spasial?", { options: ["Batas wilayah dalam bentuk poligon", "Daftar hadir tanpa lokasi", "Catatan rapat", "Anggaran kegiatan"] }, 0),
+      base("mcq", "Apa fungsi utama legenda pada peta?", { options: ["Menjelaskan simbol pada peta", "Menentukan ukuran kertas", "Menghitung jumlah peserta", "Mengubah sistem koordinat"] }, 0),
+      base("mcq", "Mengapa validasi lapangan penting dalam pemetaan?", { options: ["Memeriksa kesesuaian data dengan kondisi nyata", "Mengganti semua data digital", "Menghilangkan metadata", "Memperbesar ukuran file"] }, 0),
+    ];
+    return kind === "assessment" ? assessment : game;
+  };
+  const createSample = async () => {
+    setSampleBusy(true); setErr("");
+    try {
+      const kind = cfg.type as "facilitation" | "assessment" | "game";
+      const title = kind === "facilitation" ? "CONTOH - Fasilitasi & Pengumpulan Data" : kind === "assessment" ? "CONTOH - Pre-test & Post-test" : "CONTOH - Games Pengetahuan GIS";
+      const created = await api("/api/activities", { body: { title, description: "Aktivitas contoh untuk mencoba fitur platform. Silakan ubah atau hapus setelah pengujian.", category: "Contoh / Uji coba", target_group: "Peserta uji coba", identity_mode: "nickname", activity_type: kind } });
+      const detail = await api(`/api/activities/${created.id}`);
+      const first = detail.rounds[0];
+      const roundKind = kind === "assessment" ? "pre" : "standalone";
+      const roundTitle = kind === "assessment" ? "Pre-test" : kind === "game" ? "Babak 1 - Kuis GIS" : "Diskusi & pengumpulan data";
+      await api(`/api/rounds/${first.id}`, { method: "PATCH", body: { kind: roundKind, title: roundTitle } });
+      await api(`/api/rounds/${first.id}/questions`, { method: "PUT", body: { questions: sampleQuestions(kind) } });
+      if (kind === "assessment") {
+        await api(`/api/activities/${created.id}/rounds`, { body: { kind: "post", title: "Post-test", copyFromRoundId: first.id } });
+      }
+      nav(`/app/aktivitas/${created.id}`);
+    } catch (e: any) { setErr(e.message || "Contoh aktivitas gagal dibuat."); }
+    finally { setSampleBusy(false); }
+  };
   const create = async (e: React.FormEvent) => { e.preventDefault(); setFormErr(""); try { const r = await api("/api/activities", { body: { ...f, activity_type: cfg.type } }); nav(`/app/aktivitas/${r.id}`); } catch (x: any) { setFormErr(x.message); } };
   const duplicate = async (id: string) => { try { await api(`/api/activities/${id}/duplicate`, { method: "POST", body: {} }); load(); } catch (e: any) { setErr(e.message); } };
   const archive = async (id: string) => { if (confirm("Arsipkan aktivitas ini? Data yang sudah terkumpul tidak dihapus.")) { try { await api(`/api/activities/${id}`, { method: "DELETE" }); load(); } catch (e: any) { setErr(e.message); } } };
   return <div className="space-y-5">
-    <div><Link to="/app/aktivitas" className="text-sm font-bold text-batik">← Semua jenis aktivitas</Link><div className="mt-3 flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-widest text-batik">Ruang aktivitas khusus</p><h1 className="mt-1 text-2xl font-extrabold">{cfg.title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{cfg.description}</p></div><Button onClick={() => setOpen(true)}>+ Buat aktivitas</Button></div></div>
+    <div><Link to="/app/aktivitas" className="text-sm font-bold text-batik">← Semua jenis aktivitas</Link><div className="mt-3 flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-widest text-batik">Ruang aktivitas khusus</p><h1 className="mt-1 text-2xl font-extrabold">{cfg.title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{cfg.description}</p></div><div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={createSample} disabled={sampleBusy}>{sampleBusy ? "Menyiapkan contoh..." : "✨ Buat contoh siap uji"}</Button><Button onClick={() => setOpen(true)}>+ Buat aktivitas</Button></div></div></div>
     <Card className="border-l-4 border-l-batik"><p className="text-sm font-bold">Cara kerja</p><p className="mt-1 text-sm leading-6 text-muted">{cfg.purpose}</p></Card>
     <div className="flex items-center justify-between"><h2 className="font-extrabold">Daftar aktivitas</h2><span className="text-xs font-bold text-muted">{items.length} aktivitas</span></div>
     <ErrorNote>{err}</ErrorNote>
