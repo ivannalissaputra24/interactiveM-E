@@ -11,6 +11,7 @@ export default function Activities() {
   useEffect(() => { load(); }, []);
   const [f, setF] = useState({ title: "", description: "", category: CATEGORIES[0], target_group: "", identity_mode: "nickname", activity_type: "facilitation" });
   const [formErr, setFormErr] = useState("");
+  const activityTypeLabels: Record<string, string> = { facilitation: "Fasilitasi & pengumpulan data", assessment: "Pre-test & post-test", game: "Games & kompetisi" };
   const create = async (e: React.FormEvent) => {
     e.preventDefault(); setFormErr("");
     try { const r = await api("/api/activities", { body: f }); nav(`/app/aktivitas/${r.id}`); } catch (x: any) { setFormErr(x.message); }
@@ -28,7 +29,7 @@ export default function Activities() {
             <li key={a.id}>
               <Card className="flex h-full flex-col">
                 <Link to={`/app/aktivitas/${a.id}`} className="text-lg font-bold hover:text-batik">{a.title}</Link>
-                <p className="text-sm text-muted">{a.category ?? "Tanpa kategori"} · {{ facilitation: "Fasilitasi & pengumpulan data", assessment: "Pre-test & post-test", game: "Games & kompetisi" }[a.activity_type ?? "facilitation"]}</p>
+                <p className="text-sm text-muted">{a.category ?? "Tanpa kategori"} · {activityTypeLabels[String(a.activity_type ?? "facilitation")] ?? activityTypeLabels.facilitation}</p>
                 <p className="mt-3 text-sm">{a.question_count} pertanyaan, {a.session_count} sesi, {a.participant_count} peserta, {a.response_count} jawaban</p>
                 <div className="mt-4 flex gap-2 pt-1">
                   <Button size="sm" onClick={() => nav(`/app/aktivitas/${a.id}`)}>Buka</Button>
