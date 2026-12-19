@@ -6,7 +6,7 @@ import { AuthProvider } from "./auth";
 import Login from "./pages/Login";
 import AppLayout, { RequireAuth } from "./pages/AppLayout";
 import Dashboard from "./pages/Dashboard";
-import Activities from "./pages/Activities";
+import { FacilitationActivities, AssessmentActivities, GameActivities } from "./pages/Activities";
 import ActivityPage from "./pages/ActivityPage";
 import ApiKeys from "./pages/ApiKeys";
 import Compare from "./pages/Compare";
@@ -29,7 +29,10 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/gabung/:code" element={<Play />} />
           <Route path="/app" element={<AppLayout />}>
             <Route index element={<Dashboard />} />
-            <Route path="aktivitas" element={<Activities />} />
+            <Route path="aktivitas" element={<Navigate to="/app/fasilitasi" replace />} />
+            <Route path="fasilitasi" element={<FacilitationActivities />} />
+            <Route path="pre-post" element={<AssessmentActivities />} />
+            <Route path="games" element={<GameActivities />} />
             <Route path="aktivitas/:id" element={<ActivityPage />} />
             <Route path="aktivitas/:id/hasil" element={<Results />} />
             <Route path="perbandingan" element={<Compare />} />
