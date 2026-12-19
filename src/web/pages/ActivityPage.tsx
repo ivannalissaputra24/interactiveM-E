@@ -120,11 +120,10 @@ function Sessions({ data }: { data: any }) {
   const start = async (mode: "live" | "survey" = "live", experienceMode: "fgd" | "game" = "fgd") => { setErr(""); try { const r = await api(`/api/sessions/activity/${data.activity.id}`, { body: { roundId, mode, experienceMode } }); nav(`/app/sesi/${r.id}`); } catch (e: any) { setErr(e.message); } };
   return (
     <div className="space-y-4">
+      <Card className="border-l-4 border-l-batik"><p className="text-sm font-bold">{({facilitation:"Fasilitasi & pengumpulan data",assessment:"Evaluasi pelatihan: pre-test dan post-test",game:"Games & kompetisi"} as Record<string,string>)[data.activity.activity_type ?? "facilitation"]}</p><p className="mt-1 text-sm text-muted">{data.activity.activity_type === "assessment" ? "Jalankan pre-test dan post-test sebagai putaran terpisah. Gunakan pertanyaan yang tertaut agar hasil dapat dibandingkan." : data.activity.activity_type === "game" ? "Sesi ini menggunakan poin, bonus, dan leaderboard sesuai pengaturan gamifikasi." : "Pilih presentasi terpandu atau mode mandiri. Aktivitas ini tidak menggunakan leaderboard."}</p></Card>
       <Card className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1"><Field label="Putaran yang dijalankan"><Select value={roundId} onChange={(e) => setRoundId(e.target.value)}>{data.rounds.map((r: any) => <option key={r.id} value={r.id}>{r.title} ({ROUND_KIND[r.kind]})</option>)}</Select></Field></div>
-        <Button size="lg" onClick={() => start("live", "fgd")}>Mulai FGD / M&E</Button>
-        <Button size="lg" variant="kunyit" onClick={() => start("live", "game")}>Mulai Games / Quiz</Button>
-        <Button size="lg" variant="secondary" onClick={() => start("survey")}>Buka survei mandiri</Button>
+        {data.activity.activity_type === "game" ? <Button size="lg" variant="kunyit" onClick={() => start("live", "game")}>Mulai permainan</Button> : data.activity.activity_type === "assessment" ? <><Button size="lg" onClick={() => start("live", "fgd")}>Mulai pre/post-test</Button><p className="basis-full text-xs text-muted">Pilih putaran Pre-test atau Post-test di atas sebelum memulai.</p></> : <><Button size="lg" onClick={() => start("live", "fgd")}>Mulai fasilitasi</Button><Button size="lg" variant="secondary" onClick={() => start("survey")}>Mode mandiri</Button></> }
         <div className="basis-full"><ErrorNote>{err}</ErrorNote></div>
       </Card>
       {!list ? <Loading /> : list.length === 0 ? <Empty title="Belum ada sesi">Mulai sesi untuk mendapatkan kode dan kode QR bagi peserta.</Empty> : (
